@@ -19,8 +19,8 @@ import AddressConfirmationScreen from '../screens/AddressConfirmationScreen';
 import ManageAddressesScreen from '../screens/ManageAddressesScreen';
 import MapLocationPickerScreen from '../screens/MapLocationPickerScreen';
 import OrderUpdateDetailsScreen from '../screens/OrderUpdateDetailsScreen';
-import PaymentNotificationDetailsScreen
-  from '../screens/PaymentNotificationDetailsScreen';
+import PaymentNotificationDetailsScreen from '../screens/PaymentNotificationDetailsScreen';
+import FoodDetailsScreen from '../screens/FoodDetailsScreen';
 import WelcomeScreen from '../screens/WelcomeScreen';
 import LoginScreen from '../screens/LoginScreen';
 import SignupScreen from '../screens/SignupScreen';
@@ -64,6 +64,14 @@ export default function AppNavigator() {
         <Stack.Screen
           name="MapLocationPicker"
           component={MapLocationPickerScreen}
+        />
+        <Stack.Screen
+          name="FoodDetails"
+          component={FoodDetailsScreen}
+          options={{
+            headerShown: false,
+            animation: 'slide_from_right',
+          }}
         />
         <Stack.Screen name="Home" component={HomeScreen} />
         <Stack.Screen name="Restaurants" component={RestaurantsScreen} />

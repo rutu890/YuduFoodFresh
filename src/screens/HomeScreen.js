@@ -37,7 +37,7 @@ import { Ionicons } from '@expo/vector-icons';
 import FoodImage from '../components/FoodImage';
 import FilterModal from '../components/FilterModal';
 import { LinearGradient } from 'expo-linear-gradient';
-import { colors } from '../constants/colors';
+import { colors, gradients } from '../constants/colors';
 import BottomTabBar from '../components/BottomTabBar';
 import { useFocusEffect } from '@react-navigation/native';
 import { getActiveAddress } from '../utils/addressStorage';
@@ -472,7 +472,7 @@ function TopOfferCard({ item, onPress }) {
 
 // function BestSellerCard({
 //   item,
-  
+
 //   onPress,
 //   onToggleFavorite,
 // }) {
@@ -950,7 +950,7 @@ export default function HomeScreen({ navigation, route }) {
             style={{ transform: [{ translateY: bannerFloat }] }}
           >
             <LinearGradient
-colors={[colors.orangeDeep, colors.orange, colors.orangeLight]}
+              colors={gradients.warm}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.promoBanner}

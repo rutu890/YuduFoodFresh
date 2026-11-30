@@ -225,17 +225,21 @@ export default function HomeScreen({ navigation, route }) {
   // Animations
   const entrance = useRef(new Animated.Value(0)).current;
   const bannerFloat = useRef(new Animated.Value(0)).current;
+  const bannerShimmer = useRef(new Animated.Value(0)).current;
+  const foodImagePulse = useRef(new Animated.Value(1)).current;
   const toastOpacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     const timer = setTimeout(() => setLoading(false), 1100);
 
+    // Initial screen entrance
     Animated.timing(entrance, {
       toValue: 1,
       duration: 650,
       useNativeDriver: true,
     }).start();
 
+    // Existing gentle banner floating animation
     const float = Animated.loop(
       Animated.sequence([
         Animated.timing(bannerFloat, {
@@ -250,13 +254,44 @@ export default function HomeScreen({ navigation, route }) {
         }),
       ])
     );
+
+    // Continuous light sweep across the promotional banner
+    const shimmer = Animated.loop(
+      Animated.timing(bannerShimmer, {
+        toValue: 1,
+        duration: 2600,
+        useNativeDriver: true,
+      })
+    );
+
+    // Gentle continuous food image breathing effect
+    const imagePulse = Animated.loop(
+      Animated.sequence([
+        Animated.timing(foodImagePulse, {
+          toValue: 1.045,
+          duration: 1400,
+          useNativeDriver: true,
+        }),
+        Animated.timing(foodImagePulse, {
+          toValue: 1,
+          duration: 1400,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+
     float.start();
+    shimmer.start();
+    imagePulse.start();
 
     return () => {
       clearTimeout(timer);
+
       float.stop();
+      shimmer.stop();
+      imagePulse.stop();
     };
-  }, [entrance, bannerFloat]);
+  }, [entrance, bannerFloat, bannerShimmer, foodImagePulse]);
 
   const showToast = (message) => {
     setToast(message);
@@ -354,6 +389,60 @@ export default function HomeScreen({ navigation, route }) {
             placeholder="Search for dishes or restaurants"
             onFilterPress={() => setFilterVisible(true)}
           />
+
+
+          <Animated.View style={{ transform: [{ translateY: bannerFloat }] }}>
+            <LinearGradient
+              colors={['#E94B18', '#C93B1D']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.promoBanner}
+            >
+              <View style={styles.promoContent}>
+                <Text style={styles.promoTitle}>Flat 50% OFF</Text>
+                <Text style={styles.promoDescription}>
+                  up to ₹100 on your first order
+                </Text>
+                <TouchableOpacity
+                  style={styles.orderButton}
+                  activeOpacity={0.8}
+                  onPress={() => navigation.navigate('Offers')}
+                >
+                  <Text style={styles.orderButtonText}>Order now</Text>
+                </TouchableOpacity>
+              </View>
+              <Animated.View
+                style={{
+                  transform: [{ scale: foodImagePulse }],
+                }}
+              >
+                <FoodImage
+                  uri={foodImages.biryani}
+                  style={styles.promoImage}
+                />
+              </Animated.View>
+
+              {/* Continuous shine animation */}
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  styles.promoShimmer,
+                  {
+                    transform: [
+                      {
+                        translateX: bannerShimmer.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: [-160, 420],
+                        }),
+                      },
+                      { rotate: '20deg' },
+                    ],
+                  },
+                ]}
+              />
+            </LinearGradient>
+          </Animated.View>
+
           <FlatList
             horizontal
             data={categories}
@@ -378,33 +467,6 @@ export default function HomeScreen({ navigation, route }) {
               </TouchableOpacity>
             )}
           />
-
-          <Animated.View style={{ transform: [{ translateY: bannerFloat }] }}>
-            <LinearGradient
-              colors={['#E94B18', '#C93B1D']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.promoBanner}
-            >
-              <View style={styles.promoContent}>
-                <Text style={styles.promoTitle}>Flat 50% OFF</Text>
-                <Text style={styles.promoDescription}>
-                  up to ₹100 on your first order
-                </Text>
-                <TouchableOpacity
-                  style={styles.orderButton}
-                  activeOpacity={0.8}
-                  onPress={() => navigation.navigate('Offers')}
-                >
-                  <Text style={styles.orderButtonText}>Order now</Text>
-                </TouchableOpacity>
-              </View>
-              <FoodImage
-                uri={foodImages.biryani}
-                style={styles.promoImage}
-              />
-            </LinearGradient>
-          </Animated.View>
 
           <SectionHeading
             title="Popular & recommended"
@@ -644,4 +706,14 @@ const styles = StyleSheet.create({
     borderRadius: 22, elevation: 8,
   },
   toastText: { color: colors.white, fontSize: 12, fontWeight: '700' },
+  promoShimmer: {
+  position: 'absolute',
+  top: -35,
+  bottom: -35,
+  left: 0,
+  width: 48,
+  borderRadius: 30,
+  backgroundColor: 'rgba(255,255,255,0.30)',
+  zIndex: 5,
+},
 });

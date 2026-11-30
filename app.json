@@ -22,7 +22,8 @@
   "output": "single",
   "favicon": "./assets/favicon.png"
 },
-   "plugins": [
+   
+"plugins": [
   "expo-image",
   "expo-status-bar",
   [
@@ -30,7 +31,14 @@
     {
       "locationWhenInUsePermission": "Allow YUDU Food to use your location to find nearby restaurants and deliver orders."
     }
+  ],
+  [
+    "react-native-maps",
+    {
+      "androidGoogleMapsApiKey": "YOUR_GOOGLE_MAPS_API_KEY"
+    }
   ]
 ]
+
   }
 }

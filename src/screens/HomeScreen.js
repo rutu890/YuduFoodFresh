@@ -16,6 +16,11 @@ import Reanimated, {
   cancelAnimation,
   FadeInDown,
 } from 'react-native-reanimated';
+import { useShop } from '../context/ShopContext';
+import {
+  restaurants,
+  menuItems,
+} from '../data/catalog';
 import {
   View,
   Text,
@@ -57,28 +62,28 @@ const categories = [
   { name: 'Desserts', image: 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?w=300' },
 ];
 
-const restaurants = [
-  {
-    id: '1',
-    name: 'Nizam Dum House',
-    cuisine: 'Biryani · Mughlai',
-    price: '₹350 for two',
-    rating: '4.5',
-    time: '30–35 min',
-    offer: '50% OFF',
-    image: foodImages.biryani,
-  },
-  {
-    id: '2',
-    name: 'Fire & Crust',
-    cuisine: 'Pizza · Italian',
-    price: '₹450 for two',
-    rating: '4.4',
-    time: '25–30 min',
-    offer: '20% OFF',
-    image: 'https://images.unsplash.com/photo-1571407970349-bc81e7e96d47?w=700',
-  },
-];
+// const restaurants = [
+//   {
+//     id: '1',
+//     name: 'Nizam Dum House',
+//     cuisine: 'Biryani · Mughlai',
+//     price: '₹350 for two',
+//     rating: '4.5',
+//     time: '30–35 min',
+//     offer: '50% OFF',
+//     image: foodImages.biryani,
+//   },
+//   {
+//     id: '2',
+//     name: 'Fire & Crust',
+//     cuisine: 'Pizza · Italian',
+//     price: '₹450 for two',
+//     rating: '4.4',
+//     time: '25–30 min',
+//     offer: '20% OFF',
+//     image: 'https://images.unsplash.com/photo-1571407970349-bc81e7e96d47?w=700',
+//   },
+// ];
 
 const trending = [
   {
@@ -325,50 +330,54 @@ function AnimatedCategoryItem({ item, index, onPress }) {
 }
 
 
-function RestaurantCard({ item, onFavourite }) {
-  const [favourite, setFavourite] = useState(false);
+function RestaurantCard({ item, favourite, onToggleFavorite }) {
+  const scale = useSharedValue(1);
 
-  const toggleFavourite = () => {
-    setFavourite((previous) => !previous);
-    onFavourite(!favourite, item.name);
-  };
-
-
-
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
 
   return (
-    <View style={styles.restaurantCard}>
+    <Reanimated.View
+      style={[styles.restaurantCard, animatedStyle]}
+    >
       <View style={styles.restaurantImageWrap}>
         <FoodImage
           uri={item.image}
           style={styles.restaurantImage}
           contentFit="cover"
         />
+
         <View style={styles.offerPill}>
           <Text style={styles.offerText}>✦ {item.offer}</Text>
         </View>
+
         <TouchableOpacity
           style={styles.heartButton}
-          onPress={toggleFavourite}
           activeOpacity={0.7}
+          onPress={() => onToggleFavorite(item.id)}
         >
-          <Text style={[styles.heart, favourite && styles.heartActive]}>
-            {favourite ? '♥' : '♡'}
-          </Text>
+          <Ionicons
+            name={favourite ? 'heart' : 'heart-outline'}
+            size={22}
+            color={favourite ? colors.watermelon : colors.ink}
+          />
         </TouchableOpacity>
       </View>
 
       <Text style={styles.restaurantName}>{item.name}</Text>
       <Text style={styles.restaurantCuisine}>
-        {item.cuisine} · {item.price}
+        {item.cuisine} · ₹{item.price} for two
       </Text>
+
       <View style={styles.restaurantMeta}>
         <Text style={styles.rating}>★ {item.rating}</Text>
         <Text style={styles.metaText}>◷ {item.time}</Text>
       </View>
-    </View>
+    </Reanimated.View>
   );
 }
+
 
 
 function TopOfferCard({ item, onPress }) {
@@ -393,141 +402,175 @@ function TopOfferCard({ item, onPress }) {
         entering={FadeInDown.springify()}
         style={[styles.topOfferCard, animatedStyle]}
       >
-        <FoodImage
-          uri={item.image}
-          style={styles.topOfferImage}
-          contentFit="cover"
-        />
-
-        <View style={styles.topOfferHeart}>
-          <Ionicons name="heart-outline" size={19} color="#FFFFFF" />
-        </View>
-
-        <LinearGradient
-          colors={['transparent', 'rgba(0,0,0,0.82)']}
-          style={styles.topOfferGradient}
-        >
-          <Text style={styles.topOfferDiscount}>{item.offer}</Text>
-          <Text style={styles.topOfferCondition}>
-            {item.condition}
-          </Text>
-        </LinearGradient>
-
-        <Text numberOfLines={1} style={styles.topOfferName}>
-          {item.name}
-        </Text>
-
-        <View style={styles.topOfferMeta}>
-          <Ionicons name="star" size={12} color="#008C89" />
-          <Text style={styles.topOfferRating}>{item.rating}</Text>
-          <Text style={styles.topOfferTime}>• {item.time}</Text>
-        </View>
-
-        <Text numberOfLines={1} style={styles.topOfferSubtitle}>
-          {item.subtitle}
-        </Text>
-      </Reanimated.View>
-    </TouchableOpacity>
-  );
-}
-
-
-function BestSellerCard({ item, onPress, onFavourite }) {
-  const [favourite, setFavourite] = useState(false);
-  const scale = useSharedValue(1);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
-
-  const toggleFavourite = () => {
-    const next = !favourite;
-    setFavourite(next);
-    onFavourite(next, item.name);
-  };
-
-  return (
-    <TouchableOpacity
-      activeOpacity={0.9}
-      onPress={onPress}
-      onPressIn={() => {
-        scale.value = withSpring(0.985);
-      }}
-      onPressOut={() => {
-        scale.value = withSpring(1);
-      }}
-    >
-      <Reanimated.View
-        entering={FadeInDown.springify()}
-        style={[styles.bestSellerCard, animatedStyle]}
-      >
-        <View style={styles.bestSellerImageWrap}>
+        <View style={styles.topOfferImageWrap}>
           <FoodImage
             uri={item.image}
-            style={styles.bestSellerImage}
+            style={styles.topOfferImage}
             contentFit="cover"
           />
 
-          <LinearGradient
-            colors={['transparent', 'rgba(0,0,0,0.78)']}
-            style={styles.bestSellerImageGradient}
-          >
-            <Text style={styles.bestSellerTag}>{item.tag}</Text>
-          </LinearGradient>
-
           <TouchableOpacity
-            style={styles.bestSellerHeart}
-            onPress={toggleFavourite}
+            style={styles.topOfferHeart}
             activeOpacity={0.7}
+            onPress={() => { }}
           >
             <Ionicons
-              name={favourite ? 'heart' : 'heart-outline'}
-              size={23}
-              color={favourite ? colors.watermelon : colors.white}
+              name="heart-outline"
+              size={19}
+              color={colors.white}
             />
           </TouchableOpacity>
+
+          <LinearGradient
+            colors={['transparent', 'rgba(0,0,0,0.88)']}
+            style={styles.topOfferGradient}
+          >
+            <Text style={styles.topOfferDiscount}>
+              {item.offer}
+            </Text>
+            <Text style={styles.topOfferCondition}>
+              {item.condition}
+            </Text>
+          </LinearGradient>
         </View>
 
-        <View style={styles.bestSellerInfo}>
-          <Text style={styles.bestSellerBadge}>
-            🏅 Best in {item.category === 'Burgers' ? 'Burger' : 'Mughlai'}
-          </Text>
-
-          <Text numberOfLines={1} style={styles.bestSellerName}>
+        <View style={styles.topOfferDetails}>
+          <Text
+            numberOfLines={1}
+            style={styles.topOfferName}
+          >
             {item.name}
           </Text>
 
-          <View style={styles.bestSellerRatingRow}>
-            <Ionicons name="star" size={14} color="#008C89" />
-            <Text style={styles.bestSellerRating}>
-              {item.rating} ({item.reviews})
+          <View style={styles.topOfferMeta}>
+            <Ionicons
+              name="star"
+              size={12}
+              color="#008C89"
+            />
+            <Text style={styles.topOfferRating}>
+              {item.rating}
             </Text>
-            <Text style={styles.bestSellerTime}>• {item.time}</Text>
+            <Text style={styles.topOfferTime}>
+              • {item.time}
+            </Text>
           </View>
 
-          <Text numberOfLines={1} style={styles.bestSellerCuisine}>
-            {item.cuisine}
-          </Text>
-
-          <Text style={styles.bestSellerLocation}>
-            {item.restaurant} • {item.distance}
+          <Text
+            numberOfLines={1}
+            style={styles.topOfferSubtitle}
+          >
+            {item.subtitle}
           </Text>
         </View>
-
-        <TouchableOpacity
-          style={styles.bestSellerMore}
-          onPress={() => onPress(item)}
-        >
-          <Ionicons
-            name="ellipsis-vertical"
-            size={19}
-            color="#999999"
-          />
-        </TouchableOpacity>
       </Reanimated.View>
     </TouchableOpacity>
   );
 }
+
+
+
+// function BestSellerCard({
+//   item,
+  
+//   onPress,
+//   onToggleFavorite,
+// }) {
+//   const [favourite, setFavourite] = useState(false);
+//   const scale = useSharedValue(1);
+
+//   const animatedStyle = useAnimatedStyle(() => ({
+//     transform: [{ scale: scale.value }],
+//   }));
+
+//   const toggleFavourite = () => {
+//     const next = !favourite;
+//     setFavourite(next);
+//     onFavourite(next, item.name);
+//   };
+
+//   return (
+//     <TouchableOpacity
+//       activeOpacity={0.9}
+//       onPress={onPress}
+//       onPressIn={() => {
+//         scale.value = withSpring(0.985);
+//       }}
+//       onPressOut={() => {
+//         scale.value = withSpring(1);
+//       }}
+//     >
+//       <Reanimated.View
+//         entering={FadeInDown.springify()}
+//         style={[styles.bestSellerCard, animatedStyle]}
+//       >
+//         <View style={styles.bestSellerImageWrap}>
+//           <FoodImage
+//             uri={item.image}
+//             style={styles.bestSellerImage}
+//             contentFit="cover"
+//           />
+
+//           <LinearGradient
+//             colors={['transparent', 'rgba(0,0,0,0.78)']}
+//             style={styles.bestSellerImageGradient}
+//           >
+//             <Text style={styles.bestSellerTag}>{item.tag}</Text>
+//           </LinearGradient>
+
+//           <TouchableOpacity
+//             style={styles.bestSellerHeart}
+//             onPress={() => onToggleFavorite(item.restaurantId)}
+//             activeOpacity={0.7}
+//           >
+//             <Ionicons
+//               name={favourite ? 'heart' : 'heart-outline'}
+//               size={23}
+//               color={favourite ? colors.watermelon : colors.white}
+//             />
+//           </TouchableOpacity>
+//         </View>
+
+//         <View style={styles.bestSellerInfo}>
+//           <Text style={styles.bestSellerBadge}>
+//             🏅 Best in {item.category === 'Burgers' ? 'Burger' : 'Mughlai'}
+//           </Text>
+
+//           <Text numberOfLines={1} style={styles.bestSellerName}>
+//             {item.name}
+//           </Text>
+
+//           <View style={styles.bestSellerRatingRow}>
+//             <Ionicons name="star" size={14} color="#008C89" />
+//             <Text style={styles.bestSellerRating}>
+//               {item.rating} ({item.reviews})
+//             </Text>
+//             <Text style={styles.bestSellerTime}>• {item.time}</Text>
+//           </View>
+
+//           <Text numberOfLines={1} style={styles.bestSellerCuisine}>
+//             {item.cuisine}
+//           </Text>
+
+//           <Text style={styles.bestSellerLocation}>
+//             {item.restaurant} • {item.distance}
+//           </Text>
+//         </View>
+
+//         <TouchableOpacity
+//           style={styles.bestSellerMore}
+//           onPress={() => onPress(item)}
+//         >
+//           <Ionicons
+//             name="ellipsis-vertical"
+//             size={19}
+//             color="#999999"
+//           />
+//         </TouchableOpacity>
+//       </Reanimated.View>
+//     </TouchableOpacity>
+//   );
+// }
 
 
 function SkeletonCard() {
@@ -561,24 +604,134 @@ function SkeletonCard() {
   );
 }
 
-export default function HomeScreen({ navigation, route }) {
-  const location = route.params?.location;
 
+function BestSellerCard({
+  item,
+  favourite,
+  onPress,
+  onToggleFavorite,
+}) {
+  const scale = useSharedValue(1);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  return (
+    <TouchableOpacity
+      activeOpacity={0.9}
+      onPress={onPress}
+      onPressIn={() => {
+        scale.value = withSpring(0.985);
+      }}
+      onPressOut={() => {
+        scale.value = withSpring(1);
+      }}
+    >
+      <Reanimated.View
+        entering={FadeInDown.springify()}
+        style={[styles.bestSellerCard, animatedStyle]}
+      >
+        <View style={styles.bestSellerImageWrap}>
+          <FoodImage
+            uri={item.image}
+            style={styles.bestSellerImage}
+            contentFit="cover"
+          />
+
+          <LinearGradient
+            colors={['transparent', 'rgba(0,0,0,0.78)']}
+            style={styles.bestSellerImageGradient}
+          >
+            <Text style={styles.bestSellerTag}>{item.tag}</Text>
+          </LinearGradient>
+
+          <TouchableOpacity
+            style={styles.bestSellerHeart}
+            onPress={() => onToggleFavorite(item.restaurantId)}
+            activeOpacity={0.7}
+          >
+            <Ionicons
+              name={favourite ? 'heart' : 'heart-outline'}
+              size={23}
+              color={favourite ? colors.watermelon : colors.white}
+            />
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.bestSellerInfo}>
+          <Text style={styles.bestSellerBadge}>
+            🏅 Best in {item.category === 'Burgers' ? 'Burger' : 'Mughlai'}
+          </Text>
+
+          <Text numberOfLines={1} style={styles.bestSellerName}>
+            {item.name}
+          </Text>
+
+          <View style={styles.bestSellerRatingRow}>
+            <Ionicons name="star" size={14} color={colors.teal} />
+            <Text style={styles.bestSellerRating}>
+              {item.rating} ({item.reviews})
+            </Text>
+            <Text style={styles.bestSellerTime}>• {item.time}</Text>
+          </View>
+
+          <Text numberOfLines={1} style={styles.bestSellerCuisine}>
+            {item.cuisine}
+          </Text>
+
+          <Text style={styles.bestSellerLocation}>
+            {item.restaurant} • {item.distance}
+          </Text>
+        </View>
+
+        <TouchableOpacity
+          style={styles.bestSellerMore}
+          onPress={() => onPress(item)}
+        >
+          <Ionicons
+            name="ellipsis-vertical"
+            size={19}
+            color="#999999"
+          />
+        </TouchableOpacity>
+      </Reanimated.View>
+    </TouchableOpacity>
+  );
+}
+
+
+export default function HomeScreen({ navigation, route }) {
+  const location = route?.params?.location;
   const [savedActiveAddress, setSavedActiveAddress] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState('');
+  const [filterVisible, setFilterVisible] = useState(false);
+  const [filters, setFilters] = useState({});
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const { favorites, toggleFavorite } = useShop();
+
+  const entrance = useRef(new Animated.Value(0)).current;
+  const bannerFloat = useRef(new Animated.Value(0)).current;
+  const bannerShimmer = useRef(new Animated.Value(0)).current;
+  const foodImagePulse = useRef(new Animated.Value(1)).current;
+  const toastOpacity = useRef(new Animated.Value(0)).current;
 
   useFocusEffect(
     useCallback(() => {
       let isActive = true;
 
-      const loadActiveAddress = async () => {
-        const saved = await getActiveAddress();
-
-        if (isActive) {
-          setSavedActiveAddress(saved);
+      const loadAddress = async () => {
+        try {
+          const saved = await getActiveAddress();
+          if (isActive) setSavedActiveAddress(saved);
+        } catch (error) {
+          console.log('Address loading error:', error);
         }
       };
 
-      loadActiveAddress();
+      loadAddress();
 
       return () => {
         isActive = false;
@@ -586,30 +739,15 @@ export default function HomeScreen({ navigation, route }) {
     }, [])
   );
 
-  // Home screen state
-  const [loading, setLoading] = useState(true);
-  const [toast, setToast] = useState('');
-  const [filterVisible, setFilterVisible] = useState(false);
-  const [filters, setFilters] = useState({});
-
-  // Animations
-  const entrance = useRef(new Animated.Value(0)).current;
-  const bannerFloat = useRef(new Animated.Value(0)).current;
-  const bannerShimmer = useRef(new Animated.Value(0)).current;
-  const foodImagePulse = useRef(new Animated.Value(1)).current;
-  const toastOpacity = useRef(new Animated.Value(0)).current;
-
   useEffect(() => {
     const timer = setTimeout(() => setLoading(false), 1100);
 
-    // Initial screen entrance
     Animated.timing(entrance, {
       toValue: 1,
       duration: 650,
       useNativeDriver: true,
     }).start();
 
-    // Existing gentle banner floating animation
     const float = Animated.loop(
       Animated.sequence([
         Animated.timing(bannerFloat, {
@@ -625,7 +763,6 @@ export default function HomeScreen({ navigation, route }) {
       ])
     );
 
-    // Continuous light sweep across the promotional banner
     const shimmer = Animated.loop(
       Animated.timing(bannerShimmer, {
         toValue: 1,
@@ -634,7 +771,6 @@ export default function HomeScreen({ navigation, route }) {
       })
     );
 
-    // Gentle continuous food image breathing effect
     const imagePulse = Animated.loop(
       Animated.sequence([
         Animated.timing(foodImagePulse, {
@@ -656,7 +792,6 @@ export default function HomeScreen({ navigation, route }) {
 
     return () => {
       clearTimeout(timer);
-
       float.stop();
       shimmer.stop();
       imagePulse.stop();
@@ -682,10 +817,6 @@ export default function HomeScreen({ navigation, route }) {
     ]).start();
   };
 
-  const handleFavourite = (isFavourite, name) => {
-    showToast(isFavourite ? `${name} added to favourites` : 'Removed from favourites');
-  };
-
   const address =
     savedActiveAddress?.formattedAddress ||
     [
@@ -694,11 +825,36 @@ export default function HomeScreen({ navigation, route }) {
       savedActiveAddress?.area,
       savedActiveAddress?.city,
       savedActiveAddress?.postalCode,
-    ]
-      .filter(Boolean)
-      .join(', ') ||
+    ].filter(Boolean).join(', ') ||
     location?.formattedAddress ||
     'Add delivery address';
+
+  const filteredRestaurants = restaurants.filter((item) => {
+    const query = searchQuery.trim().toLowerCase();
+
+    const matchesSearch =
+      !query ||
+      item.name?.toLowerCase().includes(query) ||
+      item.cuisine?.toLowerCase().includes(query);
+
+    const matchesCategory =
+      !filters.category ||
+      item.cuisine?.toLowerCase().includes(
+        String(filters.category).toLowerCase()
+      );
+
+    return matchesSearch && matchesCategory;
+  });
+
+  const openRestaurants = () => {
+    navigation.navigate('Restaurants');
+  };
+
+  const openRestaurant = (item) => {
+    navigation.navigate('RestaurantDetails', {
+      restaurantId: item.id,
+    });
+  };
 
   return (
     <View style={styles.container}>
@@ -707,6 +863,7 @@ export default function HomeScreen({ navigation, route }) {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
       >
         <Animated.View
           style={{
@@ -719,6 +876,7 @@ export default function HomeScreen({ navigation, route }) {
             }],
           }}
         >
+          {/* HEADER */}
           <View style={styles.topHeader}>
             <TouchableOpacity
               style={styles.locationArea}
@@ -726,19 +884,23 @@ export default function HomeScreen({ navigation, route }) {
               activeOpacity={0.7}
             >
               <View style={styles.locationIconWrap}>
-                <Text style={styles.locationPin}>⌖</Text>
+                <Ionicons
+                  name="location"
+                  size={21}
+                  color={colors.teal}
+                />
               </View>
+
               <View style={styles.locationTextWrap}>
                 <Text style={styles.deliverTo}>Deliver to</Text>
                 <Text numberOfLines={1} style={styles.addressText}>
-                  {address}⌄
+                  {address} ⌄
                 </Text>
               </View>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={styles.notificationButton}
-              activeOpacity={0.75}
               onPress={() => navigation.navigate('Notifications')}
             >
               <Ionicons
@@ -746,7 +908,6 @@ export default function HomeScreen({ navigation, route }) {
                 size={22}
                 color={colors.ink}
               />
-
               <View style={styles.notificationBadge} />
             </TouchableOpacity>
 
@@ -755,63 +916,65 @@ export default function HomeScreen({ navigation, route }) {
             </TouchableOpacity>
           </View>
 
-          <SearchBar
-            placeholder="Search for dishes or restaurants"
-            onFilterPress={() => setFilterVisible(true)}
-          />
+          {/* SEARCH */}
+          <View style={styles.searchBar}>
+            <Ionicons
+              name="search-outline"
+              size={21}
+              color={colors.muted}
+            />
 
+            <TextInput
+              placeholder="Search dishes or restaurants"
+              placeholderTextColor={colors.muted}
+              style={styles.searchInput}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              returnKeyType="search"
+            />
 
+            <TouchableOpacity
+              style={styles.filterButton}
+              onPress={() => setFilterVisible(true)}
+            >
+              <Ionicons
+                name="options-outline"
+                size={21}
+                color={colors.white}
+              />
+            </TouchableOpacity>
+          </View>
 
-
-          <Animated.View style={{ transform: [{ translateY: bannerFloat }] }}>
+          {/* PROMOTIONAL BANNER */}
+          <Animated.View
+            style={{ transform: [{ translateY: bannerFloat }] }}
+          >
             <LinearGradient
-              colors={['#E94B18', '#C93B1D']}
+colors={[colors.orangeDeep, colors.orange, colors.orangeLight]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.promoBanner}
             >
-
               <View style={styles.promoContent}>
-                {/* Animated offer heading */}
                 <View style={styles.promoTitleRow}>
-                  <Reanimated.Text
-                    entering={FadeInDown.delay(150).springify()}
-                    style={styles.promoTitle}
-                  >
-                    Flat 50% OFF
-                  </Reanimated.Text>
-
-                  <Ionicons
-                    name="flame"
-                    size={19}
-                    color="#FFD66B"
-                  />
+                  <Text style={styles.promoTitle}>Flat 50% OFF</Text>
+                  <Ionicons name="flame" size={19} color={colors.mango} />
                 </View>
 
-                {/* Offer description */}
-                <Reanimated.Text
-                  entering={FadeInDown.delay(300).duration(600)}
-                  style={styles.promoDescription}
-                >
-                  up to ₹100 on your first order
-                </Reanimated.Text>
+                <Text style={styles.promoDescription}>
+                  Up to ₹100 on your first order
+                </Text>
 
-                {/* Order button */}
                 <TouchableOpacity
                   style={styles.orderButton}
-                  activeOpacity={0.8}
                   onPress={() => navigation.navigate('Offers')}
                 >
-                  <Text style={styles.orderButtonText}>
-                    Order now
-                  </Text>
+                  <Text style={styles.orderButtonText}>Order now</Text>
                 </TouchableOpacity>
               </View>
 
               <Animated.View
-                style={{
-                  transform: [{ scale: foodImagePulse }],
-                }}
+                style={{ transform: [{ scale: foodImagePulse }] }}
               >
                 <FoodImage
                   uri={foodImages.biryani}
@@ -819,28 +982,24 @@ export default function HomeScreen({ navigation, route }) {
                 />
               </Animated.View>
 
-              {/* Continuous shine animation */}
               <Animated.View
                 pointerEvents="none"
                 style={[
                   styles.promoShimmer,
                   {
-                    transform: [
-                      {
-                        translateX: bannerShimmer.interpolate({
-                          inputRange: [0, 1],
-                          outputRange: [-160, 420],
-                        }),
-                      },
-                      { rotate: '20deg' },
-                    ],
+                    transform: [{
+                      translateX: bannerShimmer.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [-160, 420],
+                      }),
+                    }, { rotate: '20deg' }],
                   },
                 ]}
               />
             </LinearGradient>
           </Animated.View>
 
-
+          {/* CATEGORIES */}
           <FlatList
             horizontal
             data={categories}
@@ -859,7 +1018,6 @@ export default function HomeScreen({ navigation, route }) {
               />
             )}
           />
-
 
           {/* TOP OFFERS */}
           <SectionHeading
@@ -881,65 +1039,74 @@ export default function HomeScreen({ navigation, route }) {
             )}
           />
 
-
-
+          {/* POPULAR RESTAURANTS */}
           <SectionHeading
             title="Popular & recommended"
-            onSeeAll={() => navigation.navigate('Restaurants')}
+            onSeeAll={openRestaurants}
           />
 
           {loading ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <ScrollView horizontal>
               <SkeletonCard />
               <SkeletonCard />
             </ScrollView>
           ) : (
             <FlatList
               horizontal
-              data={restaurants}
-              keyExtractor={(item) => item.id}
+              data={filteredRestaurants}
+              keyExtractor={(item) => String(item.id)}
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.restaurantList}
               renderItem={({ item }) => (
-                <RestaurantCard item={item} onFavourite={handleFavourite} />
+                <TouchableOpacity
+                  activeOpacity={0.9}
+                  onPress={() => openRestaurant(item)}
+                >
+                  <RestaurantCard
+                    item={item}
+                    favourite={favorites.includes(item.id)}
+                    onToggleFavorite={(id) => {
+                      toggleFavorite(id);
+                      showToast(
+                        favorites.includes(id)
+                          ? 'Removed from favourites'
+                          : 'Added to favourites'
+                      );
+                    }}
+                  />
+                </TouchableOpacity>
               )}
             />
           )}
 
-
-
           {/* BEST SELLERS */}
           <SectionHeading
             title="Best Sellers"
-            onSeeAll={() => navigation.navigate('Restaurants')}
+            onSeeAll={openRestaurants}
           />
 
-          {loading ? (
-            <View>
-              <SkeletonCard />
-              <SkeletonCard />
-            </View>
-          ) : (
-            <View style={styles.bestSellerList}>
-              {bestSellers.map((item) => (
-                <BestSellerCard
-                  key={item.id}
-                  item={item}
-                  onPress={() => {
-                    navigation.navigate('Restaurants', {
-                      category: item.category,
-                    });
-                  }}
-                  onFavourite={handleFavourite}
-                />
-              ))}
-            </View>
-          )}
+          <View style={styles.bestSellerList}>
+            {bestSellers.map((item) => (
+              <BestSellerCard
+                key={item.id}
+                item={item}
+                favourite={false}
+                onToggleFavorite={() =>
+                  showToast('Restaurant details coming soon')
+                }
+                onPress={() =>
+                  navigation.navigate('Restaurants', {
+                    category: item.category,
+                  })
+                }
+              />
+            ))}
+          </View>
 
-
+          {/* TRENDING */}
           <SectionHeading
             title="Trending now"
-            onSeeAll={() => navigation.navigate('Restaurants')}
+            onSeeAll={openRestaurants}
           />
 
           <FlatList
@@ -952,12 +1119,22 @@ export default function HomeScreen({ navigation, route }) {
               <TouchableOpacity
                 style={styles.trendingCard}
                 activeOpacity={0.8}
-                onPress={() => showToast(`${item.name} selected`)}
+                onPress={() =>
+                  navigation.navigate('Restaurants', {
+                    search: item.name,
+                  })
+                }
               >
-                <Image source={{ uri: item.image }} style={styles.trendingImage} />
+                <Image
+                  source={{ uri: item.image }}
+                  style={styles.trendingImage}
+                />
+
                 <View style={styles.trendingInfo}>
                   <Text style={styles.trendingName}>{item.name}</Text>
-                  <Text style={styles.trendingRestaurant}>{item.restaurant}</Text>
+                  <Text style={styles.trendingRestaurant}>
+                    {item.restaurant}
+                  </Text>
                   <Text style={styles.trendingPrice}>{item.price}</Text>
                 </View>
               </TouchableOpacity>
@@ -966,24 +1143,33 @@ export default function HomeScreen({ navigation, route }) {
         </Animated.View>
       </ScrollView>
 
+      {/* TOAST */}
       {toast ? (
-        <Animated.View style={[styles.toast, { opacity: toastOpacity }]}>
-          <Text style={styles.toastText}>✓  {toast}</Text>
+        <Animated.View
+          style={[styles.toast, { opacity: toastOpacity }]}
+          pointerEvents="none"
+        >
+          <Text style={styles.toastText}>✓ {toast}</Text>
         </Animated.View>
       ) : null}
+
+      {/* FILTER MODAL */}
       <FilterModal
         visible={filterVisible}
         onClose={() => setFilterVisible(false)}
         initialFilters={filters}
         onApply={(newFilters) => {
           setFilters(newFilters);
+          setFilterVisible(false);
           showToast('Filters applied');
         }}
       />
+
       <BottomTabBar navigation={navigation} active="Home" />
     </View>
   );
 }
+
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.white },
@@ -1254,29 +1440,48 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
 
-  // TOP OFFERS
+
+  /* TOP OFFERS */
+
   topOffersList: {
     gap: 12,
     paddingBottom: 18,
+    paddingRight: 4,
   },
 
   topOfferCard: {
-    width: 102,
+    width: 118,
     marginRight: 0,
+    backgroundColor: colors.white,
+    borderRadius: 15,
+    overflow: 'hidden',
+  },
+
+  topOfferImageWrap: {
+    width: '100%',
+    height: 132,
+    borderRadius: 15,
+    overflow: 'hidden',
+    backgroundColor: colors.soft,
+    position: 'relative',
   },
 
   topOfferImage: {
-    width: 102,
-    height: 120,
-    borderRadius: 15,
-    backgroundColor: colors.soft,
+    width: '100%',
+    height: '100%',
   },
 
   topOfferHeart: {
     position: 'absolute',
-    top: 7,
-    right: 7,
-    zIndex: 2,
+    top: 8,
+    right: 8,
+    zIndex: 3,
+    width: 27,
+    height: 27,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.20)',
   },
 
   topOfferGradient: {
@@ -1285,54 +1490,66 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     height: 48,
-    borderBottomLeftRadius: 15,
-    borderBottomRightRadius: 15,
     justifyContent: 'flex-end',
-    padding: 7,
+    paddingHorizontal: 7,
+    paddingBottom: 6,
   },
 
   topOfferDiscount: {
     color: colors.white,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '900',
+    lineHeight: 17,
   },
 
   topOfferCondition: {
     color: colors.white,
     fontSize: 8,
     fontWeight: '700',
+    lineHeight: 11,
+  },
+
+  topOfferDetails: {
+    paddingTop: 7,
+    paddingHorizontal: 2,
+    paddingBottom: 5,
+    minHeight: 67,
   },
 
   topOfferName: {
     color: colors.ink,
     fontSize: 11,
     fontWeight: '800',
-    marginTop: 7,
+    lineHeight: 15,
   },
 
   topOfferMeta: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'nowrap',
     gap: 3,
     marginTop: 4,
   },
 
   topOfferRating: {
     color: colors.ink,
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: '700',
   },
 
   topOfferTime: {
     color: colors.muted,
-    fontSize: 9,
+    fontSize: 8,
+    flexShrink: 1,
   },
 
   topOfferSubtitle: {
     color: colors.muted,
     fontSize: 9,
+    lineHeight: 13,
     marginTop: 3,
   },
+
 
   // BEST SELLERS
   bestSellerList: {
@@ -1443,6 +1660,7 @@ const styles = StyleSheet.create({
     right: 0,
     padding: 3,
   },
+
 
 
 });

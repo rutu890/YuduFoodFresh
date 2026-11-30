@@ -33,6 +33,12 @@ const tabs = [
     activeIcon: 'restaurant',
   },
   {
+  name: 'Favorites',
+  route: 'Favorites',
+  icon: 'heart-outline',
+  activeIcon: 'heart',
+},
+  {
     name: 'Cart',
     route: 'Cart',
     icon: 'bag-handle-outline',

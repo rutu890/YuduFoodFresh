@@ -5,6 +5,17 @@ import React, {
   useState,
   useCallback,
 } from 'react';
+import Reanimated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withSequence,
+  withRepeat,
+  withDelay,
+  withTiming,
+  cancelAnimation,
+  FadeInDown,
+} from 'react-native-reanimated';
 import {
   View,
   Text,
@@ -86,6 +97,70 @@ const trending = [
   },
 ];
 
+
+const topOffers = [
+  {
+    id: 'offer-1',
+    name: 'Starbucks Coffee',
+    subtitle: 'Beverages',
+    rating: '4.5',
+    time: '15–20 min',
+    offer: '₹150 OFF',
+    condition: 'ABOVE ₹299',
+    image: 'https://images.unsplash.com/photo-1570968915860-54d5c301fa9f?w=500',
+  },
+  {
+    id: 'offer-2',
+    name: 'Patel’s Gulshan',
+    subtitle: 'North Indian',
+    rating: '3.8',
+    time: '25–30 min',
+    offer: '₹140 OFF',
+    condition: 'ABOVE ₹199',
+    image: foodImages.biryani,
+  },
+  {
+    id: 'offer-3',
+    name: 'Pizza Hut',
+    subtitle: 'Pizzas',
+    rating: '4.0',
+    time: '20–25 min',
+    offer: '60% OFF',
+    condition: 'UPTO ₹110',
+    image: foodImages.pizza,
+  },
+];
+
+const bestSellers = [
+  {
+    id: 'seller-1',
+    name: 'Burger King',
+    restaurant: 'Cidco',
+    cuisine: 'Burgers, American',
+    rating: '4.1',
+    reviews: '8.0K+',
+    time: '30–35 mins',
+    distance: '5.0 km',
+    tag: 'ITEMS AT ₹49',
+    image: foodImages.burger,
+    category: 'Burgers',
+  },
+  {
+    id: 'seller-2',
+    name: 'Behrouz Biryani',
+    restaurant: 'Cidco',
+    cuisine: 'Biryani, North Indian',
+    rating: '4.1',
+    reviews: '2.4K+',
+    time: '20–25 mins',
+    distance: '3.0 km',
+    tag: 'BUY 1 GET 1',
+    image: foodImages.biryani,
+    category: 'Biryani',
+  },
+];
+
+
 function SectionHeading({ title, onSeeAll }) {
   return (
     <View style={styles.sectionHeading}>
@@ -118,6 +193,138 @@ function SearchBar({ placeholder, onFilterPress }) {
   );
 }
 
+
+function AnimatedCategoryItem({ item, index, onPress }) {
+  const bounceScale = useSharedValue(1);
+  const lift = useSharedValue(0);
+  const pressScale = useSharedValue(1);
+
+  const ringScale = useSharedValue(1);
+  const ringOpacity = useSharedValue(0.5);
+
+  useEffect(() => {
+    // Noticeable, staggered continuous bounce
+    bounceScale.value = withDelay(
+      index * 140,
+      withRepeat(
+        withSequence(
+          withSpring(1.12, {
+            damping: 7,
+            stiffness: 180,
+          }),
+          withSpring(1, {
+            damping: 8,
+            stiffness: 160,
+          }),
+          withDelay(1000, withTiming(1, { duration: 100 }))
+        ),
+        -1,
+        false
+      )
+    );
+
+    // Lift the circle visibly upwards
+    lift.value = withDelay(
+      index * 140,
+      withRepeat(
+        withSequence(
+          withTiming(-6, { duration: 300 }),
+          withSpring(0, {
+            damping: 8,
+            stiffness: 150,
+          }),
+          withDelay(1000, withTiming(0, { duration: 100 }))
+        ),
+        -1,
+        false
+      )
+    );
+
+    // Expanding pulsing border
+    ringScale.value = withDelay(
+      index * 140,
+      withRepeat(
+        withSequence(
+          withTiming(1.18, { duration: 750 }),
+          withTiming(1, { duration: 750 })
+        ),
+        -1,
+        false
+      )
+    );
+
+    ringOpacity.value = withRepeat(
+      withSequence(
+        withTiming(1, { duration: 750 }),
+        withTiming(0.35, { duration: 750 })
+      ),
+      -1,
+      true
+    );
+
+    return () => {
+      cancelAnimation(bounceScale);
+      cancelAnimation(lift);
+      cancelAnimation(pressScale);
+      cancelAnimation(ringScale);
+      cancelAnimation(ringOpacity);
+    };
+  }, [index]);
+
+  const animatedCircleStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: lift.value },
+      { scale: bounceScale.value * pressScale.value },
+    ],
+  }));
+
+  const animatedRingStyle = useAnimatedStyle(() => ({
+    opacity: ringOpacity.value,
+    transform: [{ scale: ringScale.value }],
+  }));
+
+  return (
+    <Reanimated.View
+      entering={FadeInDown.delay(index * 100).springify()}
+      style={styles.categoryItem}
+    >
+      <TouchableOpacity
+        activeOpacity={1}
+        onPressIn={() => {
+          pressScale.value = withSpring(0.88);
+        }}
+        onPressOut={() => {
+          pressScale.value = withSpring(1);
+        }}
+        onPress={onPress}
+      >
+        <Reanimated.View
+          style={[styles.categoryImageBorder, animatedCircleStyle]}
+        >
+          {/* Expanding animated ring */}
+          <Reanimated.View
+            pointerEvents="none"
+            style={[
+              styles.categoryPulseRing,
+              animatedRingStyle,
+            ]}
+          />
+
+          <FoodImage
+            uri={item.image}
+            style={styles.categoryImage}
+          />
+        </Reanimated.View>
+
+        <Text style={styles.categoryName}>
+          {item.name}
+        </Text>
+      </TouchableOpacity>
+    </Reanimated.View>
+  );
+}
+
+
 function RestaurantCard({ item, onFavourite }) {
   const [favourite, setFavourite] = useState(false);
 
@@ -125,6 +332,9 @@ function RestaurantCard({ item, onFavourite }) {
     setFavourite((previous) => !previous);
     onFavourite(!favourite, item.name);
   };
+
+
+
 
   return (
     <View style={styles.restaurantCard}>
@@ -159,6 +369,166 @@ function RestaurantCard({ item, onFavourite }) {
     </View>
   );
 }
+
+
+function TopOfferCard({ item, onPress }) {
+  const scale = useSharedValue(1);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  return (
+    <TouchableOpacity
+      activeOpacity={0.9}
+      onPress={onPress}
+      onPressIn={() => {
+        scale.value = withSpring(0.96);
+      }}
+      onPressOut={() => {
+        scale.value = withSpring(1);
+      }}
+    >
+      <Reanimated.View
+        entering={FadeInDown.springify()}
+        style={[styles.topOfferCard, animatedStyle]}
+      >
+        <FoodImage
+          uri={item.image}
+          style={styles.topOfferImage}
+          contentFit="cover"
+        />
+
+        <View style={styles.topOfferHeart}>
+          <Ionicons name="heart-outline" size={19} color="#FFFFFF" />
+        </View>
+
+        <LinearGradient
+          colors={['transparent', 'rgba(0,0,0,0.82)']}
+          style={styles.topOfferGradient}
+        >
+          <Text style={styles.topOfferDiscount}>{item.offer}</Text>
+          <Text style={styles.topOfferCondition}>
+            {item.condition}
+          </Text>
+        </LinearGradient>
+
+        <Text numberOfLines={1} style={styles.topOfferName}>
+          {item.name}
+        </Text>
+
+        <View style={styles.topOfferMeta}>
+          <Ionicons name="star" size={12} color="#008C89" />
+          <Text style={styles.topOfferRating}>{item.rating}</Text>
+          <Text style={styles.topOfferTime}>• {item.time}</Text>
+        </View>
+
+        <Text numberOfLines={1} style={styles.topOfferSubtitle}>
+          {item.subtitle}
+        </Text>
+      </Reanimated.View>
+    </TouchableOpacity>
+  );
+}
+
+
+function BestSellerCard({ item, onPress, onFavourite }) {
+  const [favourite, setFavourite] = useState(false);
+  const scale = useSharedValue(1);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  const toggleFavourite = () => {
+    const next = !favourite;
+    setFavourite(next);
+    onFavourite(next, item.name);
+  };
+
+  return (
+    <TouchableOpacity
+      activeOpacity={0.9}
+      onPress={onPress}
+      onPressIn={() => {
+        scale.value = withSpring(0.985);
+      }}
+      onPressOut={() => {
+        scale.value = withSpring(1);
+      }}
+    >
+      <Reanimated.View
+        entering={FadeInDown.springify()}
+        style={[styles.bestSellerCard, animatedStyle]}
+      >
+        <View style={styles.bestSellerImageWrap}>
+          <FoodImage
+            uri={item.image}
+            style={styles.bestSellerImage}
+            contentFit="cover"
+          />
+
+          <LinearGradient
+            colors={['transparent', 'rgba(0,0,0,0.78)']}
+            style={styles.bestSellerImageGradient}
+          >
+            <Text style={styles.bestSellerTag}>{item.tag}</Text>
+          </LinearGradient>
+
+          <TouchableOpacity
+            style={styles.bestSellerHeart}
+            onPress={toggleFavourite}
+            activeOpacity={0.7}
+          >
+            <Ionicons
+              name={favourite ? 'heart' : 'heart-outline'}
+              size={23}
+              color={favourite ? colors.watermelon : colors.white}
+            />
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.bestSellerInfo}>
+          <Text style={styles.bestSellerBadge}>
+            🏅 Best in {item.category === 'Burgers' ? 'Burger' : 'Mughlai'}
+          </Text>
+
+          <Text numberOfLines={1} style={styles.bestSellerName}>
+            {item.name}
+          </Text>
+
+          <View style={styles.bestSellerRatingRow}>
+            <Ionicons name="star" size={14} color="#008C89" />
+            <Text style={styles.bestSellerRating}>
+              {item.rating} ({item.reviews})
+            </Text>
+            <Text style={styles.bestSellerTime}>• {item.time}</Text>
+          </View>
+
+          <Text numberOfLines={1} style={styles.bestSellerCuisine}>
+            {item.cuisine}
+          </Text>
+
+          <Text style={styles.bestSellerLocation}>
+            {item.restaurant} • {item.distance}
+          </Text>
+        </View>
+
+        <TouchableOpacity
+          style={styles.bestSellerMore}
+          onPress={() => onPress(item)}
+        >
+          <Ionicons
+            name="ellipsis-vertical"
+            size={19}
+            color="#999999"
+          />
+        </TouchableOpacity>
+      </Reanimated.View>
+    </TouchableOpacity>
+  );
+}
+
 
 function SkeletonCard() {
   const opacity = useRef(new Animated.Value(0.35)).current;
@@ -391,6 +761,8 @@ export default function HomeScreen({ navigation, route }) {
           />
 
 
+
+
           <Animated.View style={{ transform: [{ translateY: bannerFloat }] }}>
             <LinearGradient
               colors={['#E94B18', '#C93B1D']}
@@ -398,19 +770,44 @@ export default function HomeScreen({ navigation, route }) {
               end={{ x: 1, y: 1 }}
               style={styles.promoBanner}
             >
+
               <View style={styles.promoContent}>
-                <Text style={styles.promoTitle}>Flat 50% OFF</Text>
-                <Text style={styles.promoDescription}>
+                {/* Animated offer heading */}
+                <View style={styles.promoTitleRow}>
+                  <Reanimated.Text
+                    entering={FadeInDown.delay(150).springify()}
+                    style={styles.promoTitle}
+                  >
+                    Flat 50% OFF
+                  </Reanimated.Text>
+
+                  <Ionicons
+                    name="flame"
+                    size={19}
+                    color="#FFD66B"
+                  />
+                </View>
+
+                {/* Offer description */}
+                <Reanimated.Text
+                  entering={FadeInDown.delay(300).duration(600)}
+                  style={styles.promoDescription}
+                >
                   up to ₹100 on your first order
-                </Text>
+                </Reanimated.Text>
+
+                {/* Order button */}
                 <TouchableOpacity
                   style={styles.orderButton}
                   activeOpacity={0.8}
                   onPress={() => navigation.navigate('Offers')}
                 >
-                  <Text style={styles.orderButtonText}>Order now</Text>
+                  <Text style={styles.orderButtonText}>
+                    Order now
+                  </Text>
                 </TouchableOpacity>
               </View>
+
               <Animated.View
                 style={{
                   transform: [{ scale: foodImagePulse }],
@@ -443,30 +840,48 @@ export default function HomeScreen({ navigation, route }) {
             </LinearGradient>
           </Animated.View>
 
+
           <FlatList
             horizontal
             data={categories}
             keyExtractor={(item) => item.name}
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.categoryList}
-            renderItem={({ item }) => (
-              <TouchableOpacity
-                style={styles.categoryItem}
-                activeOpacity={0.75}
-                onPress={() => navigation.navigate('Restaurants', {
-                  category: item.name,
-                })}
-              >
-                <View style={styles.categoryImageBorder}>
-                  <FoodImage
-                    uri={item.image}
-                    style={styles.categoryImage}
-                  />
-                </View>
-                <Text style={styles.categoryName}>{item.name}</Text>
-              </TouchableOpacity>
+            renderItem={({ item, index }) => (
+              <AnimatedCategoryItem
+                item={item}
+                index={index}
+                onPress={() =>
+                  navigation.navigate('Restaurants', {
+                    category: item.name,
+                  })
+                }
+              />
             )}
           />
+
+
+          {/* TOP OFFERS */}
+          <SectionHeading
+            title="Top Offers"
+            onSeeAll={() => navigation.navigate('Offers')}
+          />
+
+          <FlatList
+            horizontal
+            data={topOffers}
+            keyExtractor={(item) => item.id}
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.topOffersList}
+            renderItem={({ item }) => (
+              <TopOfferCard
+                item={item}
+                onPress={() => navigation.navigate('Offers')}
+              />
+            )}
+          />
+
+
 
           <SectionHeading
             title="Popular & recommended"
@@ -490,6 +905,37 @@ export default function HomeScreen({ navigation, route }) {
               )}
             />
           )}
+
+
+
+          {/* BEST SELLERS */}
+          <SectionHeading
+            title="Best Sellers"
+            onSeeAll={() => navigation.navigate('Restaurants')}
+          />
+
+          {loading ? (
+            <View>
+              <SkeletonCard />
+              <SkeletonCard />
+            </View>
+          ) : (
+            <View style={styles.bestSellerList}>
+              {bestSellers.map((item) => (
+                <BestSellerCard
+                  key={item.id}
+                  item={item}
+                  onPress={() => {
+                    navigation.navigate('Restaurants', {
+                      category: item.category,
+                    });
+                  }}
+                  onFavourite={handleFavourite}
+                />
+              ))}
+            </View>
+          )}
+
 
           <SectionHeading
             title="Trending now"
@@ -625,13 +1071,50 @@ const styles = StyleSheet.create({
   filterIcon: { color: colors.white, fontSize: 22 },
 
   categoryList: { paddingBottom: 12, gap: 15 },
-  categoryItem: { alignItems: 'center', width: 59 },
-  categoryImageBorder: {
-    width: 51, height: 51, borderRadius: 27,
-    borderWidth: 2, borderColor: '#008C89', padding: 2,
+  categoryItem: {
+    alignItems: 'center',
+    width: 59,
+    paddingTop: 5,
   },
-  categoryImage: { width: '100%', height: '100%', borderRadius: 25 },
-  categoryName: { marginTop: 5, fontSize: 10, color: '#51486A', fontWeight: '600' },
+
+  categoryImageBorder: {
+    width: 51,
+    height: 51,
+    borderRadius: 27,
+    borderWidth: 2,
+    borderColor: colors.teal,
+    padding: 2,
+    backgroundColor: colors.white,
+    elevation: 3,
+    shadowColor: colors.orange,
+    shadowOpacity: 0.18,
+    shadowRadius: 5,
+    shadowOffset: { width: 0, height: 2 },
+  },
+
+  categoryPulseRing: {
+    position: 'absolute',
+    top: -3,
+    left: -3,
+    right: -3,
+    bottom: -3,
+    borderRadius: 30,
+    borderWidth: 1.5,
+    borderColor: colors.orange,
+  },
+
+  categoryImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 25,
+  },
+
+  categoryName: {
+    marginTop: 5,
+    fontSize: 10,
+    color: '#51486A',
+    fontWeight: '600',
+  },
 
   promoBanner: {
     height: 112, borderRadius: 19, overflow: 'hidden',
@@ -707,13 +1190,259 @@ const styles = StyleSheet.create({
   },
   toastText: { color: colors.white, fontSize: 12, fontWeight: '700' },
   promoShimmer: {
-  position: 'absolute',
-  top: -35,
-  bottom: -35,
-  left: 0,
-  width: 48,
-  borderRadius: 30,
-  backgroundColor: 'rgba(255,255,255,0.30)',
-  zIndex: 5,
-},
+    position: 'absolute',
+    top: -35,
+    bottom: -35,
+    left: 0,
+    width: 48,
+    borderRadius: 30,
+    backgroundColor: 'rgba(255,255,255,0.30)',
+    zIndex: 5,
+  },
+
+  categoryPulseRing: {
+    position: 'absolute',
+    top: -3,
+    left: -3,
+    right: -3,
+    bottom: -3,
+    borderRadius: 30,
+    borderWidth: 1.5,
+    borderColor: colors.orange,
+  },
+  promoTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  promoContent: {
+    flex: 1,
+    zIndex: 2,
+    justifyContent: 'center',
+  },
+
+  promoTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+
+  promoTitle: {
+    color: colors.white,
+    fontSize: 19,
+    fontWeight: '900',
+  },
+
+  promoDescription: {
+    color: colors.white,
+    fontSize: 10,
+    marginTop: 3,
+  },
+
+  orderButton: {
+    backgroundColor: colors.white,
+    borderRadius: 15,
+    paddingHorizontal: 15,
+    paddingVertical: 6,
+    alignSelf: 'flex-start',
+    marginTop: 8,
+  },
+
+  orderButtonText: {
+    color: colors.teal,
+    fontSize: 10,
+    fontWeight: '900',
+  },
+
+  // TOP OFFERS
+  topOffersList: {
+    gap: 12,
+    paddingBottom: 18,
+  },
+
+  topOfferCard: {
+    width: 102,
+    marginRight: 0,
+  },
+
+  topOfferImage: {
+    width: 102,
+    height: 120,
+    borderRadius: 15,
+    backgroundColor: colors.soft,
+  },
+
+  topOfferHeart: {
+    position: 'absolute',
+    top: 7,
+    right: 7,
+    zIndex: 2,
+  },
+
+  topOfferGradient: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 48,
+    borderBottomLeftRadius: 15,
+    borderBottomRightRadius: 15,
+    justifyContent: 'flex-end',
+    padding: 7,
+  },
+
+  topOfferDiscount: {
+    color: colors.white,
+    fontSize: 14,
+    fontWeight: '900',
+  },
+
+  topOfferCondition: {
+    color: colors.white,
+    fontSize: 8,
+    fontWeight: '700',
+  },
+
+  topOfferName: {
+    color: colors.ink,
+    fontSize: 11,
+    fontWeight: '800',
+    marginTop: 7,
+  },
+
+  topOfferMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    marginTop: 4,
+  },
+
+  topOfferRating: {
+    color: colors.ink,
+    fontSize: 10,
+    fontWeight: '700',
+  },
+
+  topOfferTime: {
+    color: colors.muted,
+    fontSize: 9,
+  },
+
+  topOfferSubtitle: {
+    color: colors.muted,
+    fontSize: 9,
+    marginTop: 3,
+  },
+
+  // BEST SELLERS
+  bestSellerList: {
+    gap: 14,
+    paddingBottom: 18,
+  },
+
+  bestSellerCard: {
+    minHeight: 138,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.white,
+    borderRadius: 17,
+    position: 'relative',
+  },
+
+  bestSellerImageWrap: {
+    width: 140,
+    height: 138,
+    borderRadius: 17,
+    overflow: 'hidden',
+    backgroundColor: colors.soft,
+  },
+
+  bestSellerImage: {
+    width: '100%',
+    height: '100%',
+  },
+
+  bestSellerImageGradient: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 52,
+    justifyContent: 'flex-end',
+    padding: 9,
+  },
+
+  bestSellerTag: {
+    color: colors.white,
+    fontSize: 13,
+    fontWeight: '900',
+  },
+
+  bestSellerHeart: {
+    position: 'absolute',
+    top: 9,
+    right: 9,
+    zIndex: 2,
+  },
+
+  bestSellerInfo: {
+    flex: 1,
+    paddingLeft: 12,
+    paddingRight: 17,
+    justifyContent: 'center',
+  },
+
+  bestSellerBadge: {
+    color: colors.orangeDeep,
+    fontSize: 10,
+    fontWeight: '800',
+    marginBottom: 7,
+  },
+
+  bestSellerName: {
+    color: colors.ink,
+    fontSize: 15,
+    fontWeight: '900',
+    marginBottom: 5,
+  },
+
+  bestSellerRatingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 4,
+    marginBottom: 5,
+  },
+
+  bestSellerRating: {
+    color: colors.ink,
+    fontSize: 10,
+    fontWeight: '800',
+  },
+
+  bestSellerTime: {
+    color: colors.ink,
+    fontSize: 10,
+    fontWeight: '600',
+  },
+
+  bestSellerCuisine: {
+    color: colors.muted,
+    fontSize: 11,
+    marginBottom: 4,
+  },
+
+  bestSellerLocation: {
+    color: colors.muted,
+    fontSize: 10,
+  },
+
+  bestSellerMore: {
+    position: 'absolute',
+    top: 5,
+    right: 0,
+    padding: 3,
+  },
+
+
 });

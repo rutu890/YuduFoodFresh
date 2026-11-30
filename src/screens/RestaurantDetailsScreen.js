@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, ScrollView, Image, TouchableOpacity, StyleSheet, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import AppHeader from '../components/AppHeader';
 import PrimaryButton from '../components/PrimaryButton';
 import { restaurants, menuItems } from '../data/catalog';
 import { useShop } from '../context/ShopContext';
@@ -71,7 +70,7 @@ export default function RestaurantDetailsScreen({ route, navigation }) {
       </View>)}
       <View style={{ height: 110 }} />
     </ScrollView>
-    {cart.length > 0 && <View style={styles.cartBar}><Text style={styles.cartCount}>{cart.reduce((n, x) => n + x.quantity, 0)} items in cart</Text><PrimaryButton title="View cart →" onPress={() => navigation.navigate('Cart')} style={{ flex: 1 }} /></View>}
+    {Array.isArray(cart) && cart.length > 0 && <View style={styles.cartBar}><Text style={styles.cartCount}>{cart.reduce((n, x) => n + x.quantity, 0)} items in cart</Text><PrimaryButton title="View cart →" onPress={() => navigation.navigate('Cart')} style={{ flex: 1 }} /></View>}
     <Modal visible={!!selected} transparent animationType="slide" onRequestClose={() => setSelected(null)}>
       <View style={styles.modalShade}><View style={styles.modal}>
         <View style={styles.modalHead}><Text style={styles.modalTitle}>Customise item</Text><TouchableOpacity onPress={() => setSelected(null)}><Ionicons name="close" size={22} /></TouchableOpacity></View>

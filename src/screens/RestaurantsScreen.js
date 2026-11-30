@@ -123,7 +123,7 @@ export default function RestaurantsScreen({ navigation, route }) {
           style={[
             styles.filterButton,
             (sort !== 'Relevance' || price !== 'Any' || vegOnly) &&
-              styles.filterButtonActive,
+            styles.filterButtonActive,
           ]}
         >
           <Ionicons
@@ -183,30 +183,44 @@ export default function RestaurantsScreen({ navigation, route }) {
         contentContainerStyle={styles.list}
       >
         {rows.map((r) => (
-          <TouchableOpacity
-            key={r.id}
-            activeOpacity={0.9}
-            style={styles.card}
-            onPress={() =>
-              navigation.navigate('RestaurantDetails', { restaurantId: r.id })
-            }
-          >
-            <View style={styles.imageContainer}>
-              <Image source={{ uri: r.image }} style={styles.image} />
-              {!!r.offer && (
-                <View style={styles.offerBadge}>
-                  <Text style={styles.offerText}>{r.offer}</Text>
-                </View>
-              )}
-            </View>
+          <View key={r.id} style={styles.card}>
+            {/* Image opens restaurant menu */}
+            <TouchableOpacity
+              activeOpacity={0.9}
+              onPress={() =>
+                navigation.navigate('RestaurantDetails', {
+                  restaurantId: r.id,
+                })
+              }
+            >
+              <View style={styles.imageContainer}>
+                <Image source={{ uri: r.image }} style={styles.image} />
+
+                {!!r.offer && (
+                  <View style={styles.offerBadge}>
+                    <Text style={styles.offerText}>{r.offer}</Text>
+                  </View>
+                )}
+              </View>
+            </TouchableOpacity>
+
             <View style={styles.cardBody}>
               <View style={styles.nameRow}>
-                <Text style={styles.name}>{r.name}</Text>
+                {/* Name opens restaurant information */}
                 <TouchableOpacity
-                  onPress={(e) => {
-                    e?.stopPropagation?.();
-                    toggleFavorite(r.id);
-                  }}
+                  style={{ flex: 1 }}
+                  activeOpacity={0.7}
+                  onPress={() =>
+                    navigation.navigate('RestaurantInfo', {
+                      restaurantId: r.id,
+                    })
+                  }
+                >
+                  <Text style={styles.name}>{r.name}</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={() => toggleFavorite(r.id)}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
                   <Ionicons
@@ -218,17 +232,20 @@ export default function RestaurantsScreen({ navigation, route }) {
                   />
                 </TouchableOpacity>
               </View>
+
               <Text style={styles.meta}>
                 {r.cuisine} · {r.area}
               </Text>
+
               <View style={styles.details}>
                 <Text style={styles.rating}>★ {r.rating}</Text>
                 <Text style={styles.meta}>◷ {r.time}</Text>
                 <Text style={styles.meta}>⌖ {r.distance}</Text>
+                {/* <Text style={styles.meta}>₹{r.price} for two</Text> */}
                 <Text style={styles.meta}>₹{r.price} for two</Text>
               </View>
             </View>
-          </TouchableOpacity>
+          </View>
         ))}
 
         {rows.length === 0 && (

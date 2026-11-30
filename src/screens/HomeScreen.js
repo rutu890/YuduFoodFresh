@@ -45,7 +45,7 @@ import { getActiveAddress } from '../utils/addressStorage';
 
 const foodImages = {
   biryani:
-    'https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=700',
+    'https://images.unsplash.com/photo-1589302168068-964664d93dc0?w=500',
 
   pizza: 'https://images.unsplash.com/photo-1571407970349-bc81e7e96d47?w=700',
   burger: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=700',

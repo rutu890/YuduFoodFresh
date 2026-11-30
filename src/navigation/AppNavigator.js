@@ -1,6 +1,8 @@
+
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+
 import SplashScreen from '../screens/SplashScreen';
 import OnboardingScreen from '../screens/OnboardingScreen';
 import LocationScreen from '../screens/LocationScreen';
@@ -8,6 +10,8 @@ import HomeScreen from '../screens/HomeScreen';
 import RestaurantsScreen from '../screens/RestaurantsScreen';
 import OffersScreen from '../screens/OffersScreen';
 import RestaurantDetailsScreen from '../screens/RestaurantDetailsScreen';
+import RestaurantInfoScreen from '../screens/RestaurantInfoScreen';
+import FoodDetailsScreen from '../screens/FoodDetailsScreen';
 import CartScreen from '../screens/CartScreen';
 import CheckoutScreen from '../screens/CheckoutScreen';
 import OrderTrackingScreen from '../screens/OrderTrackingScreen';
@@ -20,7 +24,6 @@ import ManageAddressesScreen from '../screens/ManageAddressesScreen';
 import MapLocationPickerScreen from '../screens/MapLocationPickerScreen';
 import OrderUpdateDetailsScreen from '../screens/OrderUpdateDetailsScreen';
 import PaymentNotificationDetailsScreen from '../screens/PaymentNotificationDetailsScreen';
-import FoodDetailsScreen from '../screens/FoodDetailsScreen';
 import WelcomeScreen from '../screens/WelcomeScreen';
 import LoginScreen from '../screens/LoginScreen';
 import SignupScreen from '../screens/SignupScreen';
@@ -31,18 +34,24 @@ const Stack = createNativeStackNavigator();
 export default function AppNavigator() {
   return (
     <NavigationContainer>
-      <Stack.Navigator initialRouteName="Splash" screenOptions={{ headerShown: false, animation: 'fade', gestureEnabled: true }}>
+      <Stack.Navigator
+        initialRouteName="Splash"
+        screenOptions={{
+          headerShown: false,
+          animation: 'fade',
+          gestureEnabled: true,
+        }}
+      >
         <Stack.Screen name="Splash" component={SplashScreen} />
         <Stack.Screen name="Onboarding" component={OnboardingScreen} />
         <Stack.Screen name="Location" component={LocationScreen} />
-        <Stack.Screen
-          name="ManualAddress"
-          component={ManualAddressScreen}
-        />
+        <Stack.Screen name="ManualAddress" component={ManualAddressScreen} />
+
         <Stack.Screen name="Welcome" component={WelcomeScreen} />
         <Stack.Screen name="Login" component={LoginScreen} />
         <Stack.Screen name="Signup" component={SignupScreen} />
         <Stack.Screen name="RememberMe" component={RememberMeScreen} />
+
         <Stack.Screen
           name="OrderUpdateDetails"
           component={OrderUpdateDetailsScreen}
@@ -55,28 +64,36 @@ export default function AppNavigator() {
           name="ManageAddresses"
           component={ManageAddressesScreen}
         />
-
         <Stack.Screen
           name="PaymentNotificationDetails"
           component={PaymentNotificationDetailsScreen}
-          options={{ headerShown: false }}
         />
         <Stack.Screen
           name="MapLocationPicker"
           component={MapLocationPickerScreen}
         />
-        <Stack.Screen
-          name="FoodDetails"
-          component={FoodDetailsScreen}
-          options={{
-            headerShown: false,
-            animation: 'slide_from_right',
-          }}
-        />
+
+        {/* Restaurant and food screens */}
         <Stack.Screen name="Home" component={HomeScreen} />
         <Stack.Screen name="Restaurants" component={RestaurantsScreen} />
         <Stack.Screen name="Offers" component={OffersScreen} />
-        <Stack.Screen name="RestaurantDetails" component={RestaurantDetailsScreen} />
+
+        <Stack.Screen
+          name="RestaurantDetails"
+          component={RestaurantDetailsScreen}
+        />
+        <Stack.Screen
+          name="RestaurantInfo"
+          component={RestaurantInfoScreen}
+          options={{ animation: 'slide_from_right' }}
+        />
+        <Stack.Screen
+          name="FoodDetails"
+          component={FoodDetailsScreen}
+          options={{ animation: 'slide_from_right' }}
+        />
+
+        {/* Shopping and order screens */}
         <Stack.Screen name="Cart" component={CartScreen} />
         <Stack.Screen name="Checkout" component={CheckoutScreen} />
         <Stack.Screen name="OrderTracking" component={OrderTrackingScreen} />

@@ -2,17 +2,50 @@ import React, { useMemo, useState } from 'react';
 import { View, Text, ScrollView, Image, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AppHeader from '../components/AppHeader';
-import { restaurants, menuItems } from '../data/catalog';
 import { useShop } from '../context/ShopContext';
 import { colors } from '../constants/colors';
 import BottomTabBar from '../components/BottomTabBar';
+import { restaurants, menuItems } from '../data/catalog';
+import { topOffers, bestSellers } from '../data/homeHighlights';
 
 export default function FavoritesScreen({ navigation }) {
   const { favorites, toggleFavorite, addToCart } = useShop();
   const [tab, setTab] = useState('Restaurants');
-  const savedRestaurants = useMemo(() => restaurants.filter(r => favorites.includes(r.id)), [favorites]);
+  const savedRestaurants = useMemo(() => {
+    const regularRestaurants = restaurants
+      .filter((item) => favorites.includes(item.id))
+      .map((item) => ({
+        ...item,
+        favoriteType: 'restaurant',
+      }));
+
+    const savedOffers = topOffers
+      .filter((item) => favorites.includes(item.id))
+      .map((item) => ({
+        ...item,
+        favoriteType: 'offer',
+        cuisine: item.subtitle,
+        distance: item.time,
+      }));
+
+    const savedBestSellers = bestSellers
+      .filter((item) => favorites.includes(item.id))
+      .map((item) => ({
+        ...item,
+        favoriteType: 'bestSeller',
+        cuisine: item.cuisine,
+        distance: item.distance,
+      }));
+
+    return [
+      ...regularRestaurants,
+      ...savedOffers,
+      ...savedBestSellers,
+    ];
+  }, [favorites]);
+
   const savedFoods = useMemo(
-    () => menuItems.filter(item => favorites.includes(item.id)),
+    () => menuItems.filter((item) => favorites.includes(item.id)),
     [favorites]
   );
 
@@ -28,11 +61,21 @@ export default function FavoritesScreen({ navigation }) {
             <TouchableOpacity
               style={styles.restaurantContent}
               activeOpacity={0.8}
-              onPress={() =>
-                navigation.navigate('RestaurantDetails', {
-                  restaurantId: r.id,
-                })
-              }
+
+              onPress={() => {
+                if (r.favoriteType === 'offer') {
+                  navigation.navigate('Offers');
+                } else if (r.favoriteType === 'bestSeller') {
+                  navigation.navigate('Restaurants', {
+                    category: r.category,
+                  });
+                } else {
+                  navigation.navigate('RestaurantDetails', {
+                    restaurantId: r.id,
+                  });
+                }
+              }}
+
             >
               <Image source={{ uri: r.image }} style={styles.image} />
 
@@ -111,54 +154,54 @@ export default function FavoritesScreen({ navigation }) {
       )}
     </ScrollView>
     <BottomTabBar
-  navigation={navigation}
-  active="Favorites"
-/>
+      navigation={navigation}
+      active="Favorites"
+    />
   </View>;
 }
 const styles = StyleSheet.create({
   screen: {
-  flex: 1,
-  backgroundColor: colors.cream,
-  paddingTop: 42,
-},
+    flex: 1,
+    backgroundColor: colors.cream,
+    paddingTop: 42,
+  },
 
-tab: {
-  flex: 1,
-  padding: 11,
-  alignItems: 'center',
-  borderRadius: 14,
-},
+  tab: {
+    flex: 1,
+    padding: 11,
+    alignItems: 'center',
+    borderRadius: 14,
+  },
 
-tabs: {
-  flexDirection: 'row',
-  marginHorizontal: 18,
-  backgroundColor: colors.soft,
-  borderRadius: 17,
-  padding: 4,
-},
+  tabs: {
+    flexDirection: 'row',
+    marginHorizontal: 18,
+    backgroundColor: colors.soft,
+    borderRadius: 17,
+    padding: 4,
+  },
 
-tabActive: {
-  backgroundColor: colors.orange,
-},
+  tabActive: {
+    backgroundColor: colors.orange,
+  },
 
-tabText: {
-  fontSize: 11,
-  color: colors.muted,
-  fontWeight: '800',
-},
+  tabText: {
+    fontSize: 11,
+    color: colors.muted,
+    fontWeight: '800',
+  },
 
-tabTextActive: {
-  color: colors.white,
-},
-    content: { padding: 17 }, section: { fontSize: 14, fontWeight: '900', color: colors.ink, marginBottom: 12 }, 
-    restaurant: { backgroundColor: '#fff', padding: 11, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 10 }, image: { width: 58, height: 58, borderRadius: 13, backgroundColor: '#eee' }, name: { fontSize: 11, fontWeight: '900', color: colors.ink }, muted: { fontSize: 9, color: colors.muted, marginTop: 4 }, rating: { fontSize: 10, color: '#D99018', fontWeight: '800', marginTop: 5 }, foodGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 }, foodCard: {
-  width: '48%',
-  backgroundColor: colors.white,
-  padding: 9,
-  borderRadius: 16,
-  position: 'relative',
-}, foodImage: { width: '100%', height: 105, borderRadius: 12, backgroundColor: '#eee', marginBottom: 8 }, foodBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }, price: { fontSize: 12, fontWeight: '900', color: colors.ink }, add: { width: 28, height: 28, borderRadius: 15, backgroundColor: colors.teal, alignItems: 'center', justifyContent: 'center' }, empty: { textAlign: 'center', color: colors.muted, padding: 25 }, foodFavorite: {
+  tabTextActive: {
+    color: colors.white,
+  },
+  content: { padding: 17 }, section: { fontSize: 14, fontWeight: '900', color: colors.ink, marginBottom: 12 },
+  restaurant: { backgroundColor: '#fff', padding: 11, borderRadius: 16, flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 10 }, image: { width: 58, height: 58, borderRadius: 13, backgroundColor: '#eee' }, name: { fontSize: 11, fontWeight: '900', color: colors.ink }, muted: { fontSize: 9, color: colors.muted, marginTop: 4 }, rating: { fontSize: 10, color: '#D99018', fontWeight: '800', marginTop: 5 }, foodGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 }, foodCard: {
+    width: '48%',
+    backgroundColor: colors.white,
+    padding: 9,
+    borderRadius: 16,
+    position: 'relative',
+  }, foodImage: { width: '100%', height: 105, borderRadius: 12, backgroundColor: '#eee', marginBottom: 8 }, foodBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }, price: { fontSize: 12, fontWeight: '900', color: colors.ink }, add: { width: 28, height: 28, borderRadius: 15, backgroundColor: colors.teal, alignItems: 'center', justifyContent: 'center' }, empty: { textAlign: 'center', color: colors.muted, padding: 25 }, foodFavorite: {
     position: 'absolute',
     top: 15,
     right: 15,

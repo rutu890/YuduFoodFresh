@@ -25,6 +25,7 @@ export default function ManualAddressScreen({ navigation, route }) {
 
   const [searchText, setSearchText] = useState('');
   const [searching, setSearching] = useState(false);
+  const [errors, setErrors] = useState({});
 
   const [coordinates, setCoordinates] = useState(() => {
     const latitude = Number(editAddress?.latitude);
@@ -81,6 +82,11 @@ export default function ManualAddressScreen({ navigation, route }) {
     setForm((previous) => ({
       ...previous,
       [field]: value,
+    }));
+
+    setErrors((previous) => ({
+      ...previous,
+      [field]: '',
     }));
   };
 
@@ -147,57 +153,75 @@ export default function ManualAddressScreen({ navigation, route }) {
   };
 
   const handlePickMapLocation = () => {
-   navigation.navigate('MapLocationPicker', {
-  address: editAddress
-    ? {
-        ...editAddress,
-        ...form,
-        ...(coordinates || {}),
-      }
-    : {
-        ...form,
-        ...(coordinates || {}),
-      },
-  editAddress: editAddress || null,
-  returnTo: 'ManualAddress',
-});
+    navigation.navigate('MapLocationPicker', {
+      address: editAddress
+        ? {
+          ...editAddress,
+          ...form,
+          ...(coordinates || {}),
+        }
+        : {
+          ...form,
+          ...(coordinates || {}),
+        },
+      editAddress: editAddress || null,
+      returnTo: 'ManualAddress',
+    });
   };
 
- 
+
+
   const handleContinue = () => {
+    const nextErrors = {};
+
     const requiredFields = [
       ['houseNumber', 'House / Flat number'],
-      ['street', 'Street'],
-      ['area', 'Area'],
+      ['street', 'Street / Road'],
+      ['area', 'Area / Locality'],
       ['city', 'City'],
       ['postalCode', 'PIN code'],
     ];
 
-    for (const [field, label] of requiredFields) {
-      if (!form[field].trim()) {
-        Alert.alert('Missing information', `Please enter ${label}.`);
-        return;
+    requiredFields.forEach(([field, label]) => {
+      if (!form[field]?.trim()) {
+        nextErrors[field] = `${label} is required`;
       }
+    });
+
+    const pin = form.postalCode.trim();
+
+    if (pin && !/^[1-9][0-9]{5}$/.test(pin)) {
+      nextErrors.postalCode = 'Enter a valid 6-digit PIN code';
     }
 
-    if (!/^\d{6}$/.test(form.postalCode.trim())) {
-      Alert.alert('Invalid PIN code', 'Enter a valid 6-digit PIN code.');
+    setErrors(nextErrors);
+
+    if (Object.keys(nextErrors).length > 0) {
+      Alert.alert(
+        'Check your address',
+        'Please correct the highlighted fields before continuing.'
+      );
       return;
     }
 
     const location = {
       ...editAddress,
       ...form,
-      postalCode: form.postalCode.trim(),
+      houseNumber: form.houseNumber.trim(),
+      street: form.street.trim(),
+      area: form.area.trim(),
+      landmark: form.landmark.trim(),
+      city: form.city.trim(),
+      postalCode: pin,
       latitude: coordinates?.latitude ?? null,
       longitude: coordinates?.longitude ?? null,
       formattedAddress: [
-        form.houseNumber,
-        form.street,
-        form.area,
-        form.landmark,
-        form.city,
-        form.postalCode.trim(),
+        form.houseNumber.trim(),
+        form.street.trim(),
+        form.area.trim(),
+        form.landmark.trim(),
+        form.city.trim(),
+        pin,
       ].filter(Boolean).join(', '),
       source: 'manual',
     };
@@ -209,6 +233,7 @@ export default function ManualAddressScreen({ navigation, route }) {
     });
   };
 
+
   const renderField = (
     label,
     field,
@@ -216,23 +241,31 @@ export default function ManualAddressScreen({ navigation, route }) {
     options = {}
   ) => (
     <View style={styles.fieldContainer}>
-      <Text style={styles.fieldLabel}>{label}</Text>
-      <TextInput
-        value={form[field]}
-        onChangeText={(value) => updateField(field, value)}
-        placeholder={placeholder}
-        placeholderTextColor="#A5A5A5"
-        style={[
-          styles.input,
-          options.multiline && styles.multilineInput,
-        ]}
-        multiline={options.multiline || false}
-        keyboardType={options.keyboardType || 'default'}
-        maxLength={options.maxLength}
-        autoCapitalize={options.autoCapitalize || 'words'}
-        textAlignVertical={options.multiline ? 'top' : 'center'}
-      />
-    </View>
+  <Text style={styles.fieldLabel}>{label}</Text>
+
+  <TextInput
+    value={form[field]}
+    onChangeText={(value) => updateField(field, value)}
+    placeholder={placeholder}
+    placeholderTextColor="#A5A5A5"
+    style={[
+      styles.input,
+      options.multiline && styles.multilineInput,
+      errors[field] && styles.inputError,
+    ]}
+    multiline={options.multiline || false}
+    keyboardType={options.keyboardType || 'default'}
+    maxLength={options.maxLength}
+    autoCapitalize={options.autoCapitalize || 'words'}
+    textAlignVertical={options.multiline ? 'top' : 'center'}
+  />
+
+  {!!errors[field] && (
+    <Text style={styles.errorText}>
+      {errors[field]}
+    </Text>
+  )}
+</View>
   );
 
   return (
@@ -305,23 +338,21 @@ export default function ManualAddressScreen({ navigation, route }) {
                 ✓ Location coordinates detected
               </Text>
             )}
-
             <TouchableOpacity
               style={styles.mapPickerButton}
               onPress={handlePickMapLocation}
               activeOpacity={0.8}
             >
-              <Ionicons name="map-outline" size={19} color={colors.teal} />
-              <Text style={styles.mapPickerButtonText}>
-                Select exact location on map
+              <Ionicons name="map-outline" size={17} color={colors.teal} />
+              <Text style={styles.mapLocationButtonText}>
+                Set exact delivery location
               </Text>
-              <Ionicons
-                name="chevron-forward"
-                size={18}
-                color={colors.teal}
-              />
+              <Ionicons name="chevron-forward" size={17} color={colors.muted} />
             </TouchableOpacity>
+
+
           </View>
+
 
           {/* Address Details */}
           <Text style={styles.sectionHeading}>Delivery address details</Text>
@@ -564,4 +595,37 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 20,
   },
+
+  mapPickerButton: {
+    width: '100%',
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginTop: 12,
+    backgroundColor: '#E5F5F1',
+    borderRadius: 12,
+    gap: 9,
+  },
+
+  mapLocationButtonText: {
+    flex: 1,
+    color: colors.tealDeep,
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  inputError: {
+  borderColor: colors.coral,
+  borderWidth: 1.5,
+},
+
+errorText: {
+  color: colors.coral,
+  fontSize: 10,
+  marginTop: 5,
+  marginLeft: 3,
+  fontWeight: '600',
+},
+
 });

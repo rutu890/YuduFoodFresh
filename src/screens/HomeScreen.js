@@ -4,6 +4,7 @@ import React, {
   useRef,
   useState,
   useCallback,
+  useMemo
 } from 'react';
 import Reanimated, {
   useSharedValue,
@@ -41,6 +42,7 @@ import { colors, gradients } from '../constants/colors';
 import BottomTabBar from '../components/BottomTabBar';
 import { useFocusEffect } from '@react-navigation/native';
 import { getActiveAddress } from '../utils/addressStorage';
+import { topOffers, bestSellers } from '../data/homeHighlights';
 
 
 const foodImages = {
@@ -103,67 +105,7 @@ const trending = [
 ];
 
 
-const topOffers = [
-  {
-    id: 'offer-1',
-    name: 'Starbucks Coffee',
-    subtitle: 'Beverages',
-    rating: '4.5',
-    time: '15–20 min',
-    offer: '₹150 OFF',
-    condition: 'ABOVE ₹299',
-    image: 'https://images.unsplash.com/photo-1570968915860-54d5c301fa9f?w=500',
-  },
-  {
-    id: 'offer-2',
-    name: 'Patel’s Gulshan',
-    subtitle: 'North Indian',
-    rating: '3.8',
-    time: '25–30 min',
-    offer: '₹140 OFF',
-    condition: 'ABOVE ₹199',
-    image: foodImages.biryani,
-  },
-  {
-    id: 'offer-3',
-    name: 'Pizza Hut',
-    subtitle: 'Pizzas',
-    rating: '4.0',
-    time: '20–25 min',
-    offer: '60% OFF',
-    condition: 'UPTO ₹110',
-    image: foodImages.pizza,
-  },
-];
 
-const bestSellers = [
-  {
-    id: 'seller-1',
-    name: 'Burger King',
-    restaurant: 'Cidco',
-    cuisine: 'Burgers, American',
-    rating: '4.1',
-    reviews: '8.0K+',
-    time: '30–35 mins',
-    distance: '5.0 km',
-    tag: 'ITEMS AT ₹49',
-    image: foodImages.burger,
-    category: 'Burgers',
-  },
-  {
-    id: 'seller-2',
-    name: 'Behrouz Biryani',
-    restaurant: 'Cidco',
-    cuisine: 'Biryani, North Indian',
-    rating: '4.1',
-    reviews: '2.4K+',
-    time: '20–25 mins',
-    distance: '3.0 km',
-    tag: 'BUY 1 GET 1',
-    image: foodImages.biryani,
-    category: 'Biryani',
-  },
-];
 
 
 function SectionHeading({ title, onSeeAll }) {
@@ -380,7 +322,13 @@ function RestaurantCard({ item, favourite, onToggleFavorite }) {
 
 
 
-function TopOfferCard({ item, onPress }) {
+
+function TopOfferCard({
+  item,
+  favourite,
+  onToggleFavorite,
+  onPress,
+}) {
   const scale = useSharedValue(1);
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -412,12 +360,12 @@ function TopOfferCard({ item, onPress }) {
           <TouchableOpacity
             style={styles.topOfferHeart}
             activeOpacity={0.7}
-            onPress={() => { }}
+            onPress={() => onToggleFavorite(item.id)}
           >
             <Ionicons
-              name="heart-outline"
+              name={favourite ? 'heart' : 'heart-outline'}
               size={19}
-              color={colors.white}
+              color={favourite ? colors.watermelon : colors.white}
             />
           </TouchableOpacity>
 
@@ -435,31 +383,17 @@ function TopOfferCard({ item, onPress }) {
         </View>
 
         <View style={styles.topOfferDetails}>
-          <Text
-            numberOfLines={1}
-            style={styles.topOfferName}
-          >
+          <Text numberOfLines={1} style={styles.topOfferName}>
             {item.name}
           </Text>
 
           <View style={styles.topOfferMeta}>
-            <Ionicons
-              name="star"
-              size={12}
-              color="#008C89"
-            />
-            <Text style={styles.topOfferRating}>
-              {item.rating}
-            </Text>
-            <Text style={styles.topOfferTime}>
-              • {item.time}
-            </Text>
+            <Ionicons name="star" size={12} color={colors.teal} />
+            <Text style={styles.topOfferRating}>{item.rating}</Text>
+            <Text style={styles.topOfferTime}>• {item.time}</Text>
           </View>
 
-          <Text
-            numberOfLines={1}
-            style={styles.topOfferSubtitle}
-          >
+          <Text numberOfLines={1} style={styles.topOfferSubtitle}>
             {item.subtitle}
           </Text>
         </View>
@@ -467,6 +401,7 @@ function TopOfferCard({ item, onPress }) {
     </TouchableOpacity>
   );
 }
+
 
 
 
@@ -648,7 +583,7 @@ function BestSellerCard({
 
           <TouchableOpacity
             style={styles.bestSellerHeart}
-            onPress={() => onToggleFavorite(item.restaurantId)}
+            onPress={() => onToggleFavorite(item.id)}
             activeOpacity={0.7}
           >
             <Ionicons
@@ -710,7 +645,15 @@ export default function HomeScreen({ navigation, route }) {
   const [filters, setFilters] = useState({});
   const [searchQuery, setSearchQuery] = useState('');
 
-  const { favorites, toggleFavorite } = useShop();
+  const { favorites, toggleFavorite, cart } = useShop();
+  const cartCount = useMemo(() => {
+    if (!cart || !Array.isArray(cart)) return 0;
+
+    return cart.reduce(
+      (sum, item) => sum + (item.quantity || 1),
+      0
+    );
+  }, [cart]);
 
   const entrance = useRef(new Animated.Value(0)).current;
   const bannerFloat = useRef(new Animated.Value(0)).current;
@@ -1038,6 +981,15 @@ export default function HomeScreen({ navigation, route }) {
             renderItem={({ item }) => (
               <TopOfferCard
                 item={item}
+                favourite={favorites.includes(item.id)}
+                onToggleFavorite={(id) => {
+                  toggleFavorite(id);
+                  showToast(
+                    favorites.includes(id)
+                      ? 'Removed from favourites'
+                      : 'Added to favourites'
+                  );
+                }}
                 onPress={() => navigation.navigate('Offers')}
               />
             )}
@@ -1061,25 +1013,22 @@ export default function HomeScreen({ navigation, route }) {
               keyExtractor={(item) => String(item.id)}
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.restaurantList}
+
               renderItem={({ item }) => (
-                <TouchableOpacity
-                  activeOpacity={0.9}
-                  onPress={() => openRestaurant(item)}
-                >
-                  <RestaurantCard
-                    item={item}
-                    favourite={favorites.includes(item.id)}
-                    onToggleFavorite={(id) => {
-                      toggleFavorite(id);
-                      showToast(
-                        favorites.includes(id)
-                          ? 'Removed from favourites'
-                          : 'Added to favourites'
-                      );
-                    }}
-                  />
-                </TouchableOpacity>
+                <RestaurantCard
+                  item={item}
+                  favourite={favorites.includes(item.id)}
+                  onToggleFavorite={(id) => {
+                    toggleFavorite(id);
+                    showToast(
+                      favorites.includes(id)
+                        ? 'Removed from favourites'
+                        : 'Added to favourites'
+                    );
+                  }}
+                />
               )}
+
             />
           )}
 
@@ -1094,10 +1043,15 @@ export default function HomeScreen({ navigation, route }) {
               <BestSellerCard
                 key={item.id}
                 item={item}
-                favourite={false}
-                onToggleFavorite={() =>
-                  showToast('Restaurant details coming soon')
-                }
+                favourite={favorites.includes(item.id)}
+                onToggleFavorite={(id) => {
+                  toggleFavorite(id);
+                  showToast(
+                    favorites.includes(id)
+                      ? 'Removed from favourites'
+                      : 'Added to favourites'
+                  );
+                }}
                 onPress={() =>
                   navigation.navigate('Restaurants', {
                     category: item.category,
@@ -1169,7 +1123,11 @@ export default function HomeScreen({ navigation, route }) {
         }}
       />
 
-      <BottomTabBar navigation={navigation} active="Home" />
+      <BottomTabBar
+        navigation={navigation}
+        active="Home"
+        cartCount={cartCount}
+      />
     </View>
   );
 }

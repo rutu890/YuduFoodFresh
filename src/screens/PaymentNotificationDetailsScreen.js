@@ -39,14 +39,14 @@ export default function PaymentNotificationDetailsScreen({
   const statusColor = isSuccess
     ? colors.teal
     : isFailed
-    ? colors.coral
-    : colors.orange;
+      ? colors.coral
+      : colors.orange;
 
   const statusIcon = isSuccess
     ? 'checkmark-circle'
     : isFailed
-    ? 'close-circle'
-    : 'time';
+      ? 'close-circle'
+      : 'time';
 
   const handleRetry = () => {
     Alert.alert(
@@ -61,6 +61,14 @@ export default function PaymentNotificationDetailsScreen({
       <Text style={styles.detailValue}>{value}</Text>
     </View>
   );
+
+  const statusTitle = isSuccess
+    ? 'Payment successful!'
+    : isFailed
+      ? 'Payment failed'
+      : isRefund
+        ? 'Refund initiated'
+        : 'Payment status unavailable';
 
   return (
     <View style={styles.container}>
@@ -108,11 +116,7 @@ export default function PaymentNotificationDetailsScreen({
           </View>
 
           <Text style={styles.statusTitle}>
-            {isSuccess
-              ? 'Payment successful!'
-              : isFailed
-              ? 'Payment failed'
-              : 'Refund initiated'}
+            {statusTitle}
           </Text>
 
           <Text style={styles.statusDescription}>
@@ -187,6 +191,27 @@ export default function PaymentNotificationDetailsScreen({
             <Text style={styles.sectionTitle}>
               Refund information
             </Text>
+
+            <View style={styles.refundStatusRow}>
+              <Ionicons
+                name="checkmark-circle"
+                size={21}
+                color={colors.teal}
+              />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.infoTitle}>
+                  Refund request initiated
+                </Text>
+                <Text style={styles.infoDescription}>
+                  Your refund request has been received.
+                </Text>
+              </View>
+            </View>
+
+            <DetailRow
+              label="Refund amount"
+              value={`₹${Number(amount).toFixed(2)}`}
+            />
 
             <DetailRow
               label="Refund reason"
@@ -413,4 +438,13 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     fontSize: 12,
   },
+  refundStatusRow: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 10,
+  backgroundColor: '#E5F5F1',
+  padding: 12,
+  borderRadius: 12,
+  marginBottom: 12,
+},
 });

@@ -118,7 +118,10 @@ export default function NotificationsScreen({ navigation }) {
   };
 
 
+
+
   const handleNotificationPress = (notification) => {
+    // Mark notification as read
     setNotifications((previous) =>
       previous.map((item) =>
         item.id === notification.id
@@ -127,6 +130,7 @@ export default function NotificationsScreen({ navigation }) {
       )
     );
 
+    // Orders and delivery
     if (
       notification.category === 'Orders' ||
       notification.category === 'Delivery'
@@ -135,12 +139,23 @@ export default function NotificationsScreen({ navigation }) {
       return;
     }
 
+    // Payments
+    if (notification.category === 'Payments') {
+      navigation.navigate('PaymentNotificationDetails', {
+        notification,
+      });
+      return;
+    }
+
+    // Offers
     if (notification.category === 'Offers') {
       navigation.navigate('Offers', {
         couponCode: notification.couponCode,
       });
+      return;
     }
   };
+
 
 
   const markAllAsRead = () => {
@@ -214,9 +229,11 @@ export default function NotificationsScreen({ navigation }) {
             </Text>
           </View>
 
+
           <TouchableOpacity
             style={styles.profileButton}
-            activeOpacity={0.8}
+            activeOpacity={0.75}
+            onPress={() => navigation.navigate('Profile')}
           >
             <Ionicons
               name="person-outline"
@@ -224,6 +241,7 @@ export default function NotificationsScreen({ navigation }) {
               color={colors.white}
             />
           </TouchableOpacity>
+
         </View>
 
         <ScrollView

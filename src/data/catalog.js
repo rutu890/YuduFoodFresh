@@ -224,5 +224,90 @@ export const menuItems = [
     ],
     veg: true,
   },
+
+  // 6. COLD COFFEE
+  {
+    id: 'm6',
+    restaurantId: 'r1',
+    restaurant: 'Nizam Dum House',
+    name: 'Classic Cold Coffee',
+    description: 'Chilled creamy coffee served with a smooth finish.',
+    price: 119,
+    category: 'Beverages',
+    image: 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=1000',
+    images: [],
+    veg: true,
+  },
+
+  // 7. MANGO SHAKE
+  {
+    id: 'm7',
+    restaurantId: 'r1',
+    restaurant: 'Nizam Dum House',
+    name: 'Fresh Mango Shake',
+    description: 'Refreshing mango shake made with creamy milk.',
+    price: 99,
+    category: 'Beverages',
+    image: 'https://images.unsplash.com/photo-1622597467836-f3285f2131b8?w=1000',
+    images: [],
+    veg: true,
+  },
+
+  // 8. FRESH LIME SODA
+  {
+    id: 'm8',
+    restaurantId: 'r1',
+    restaurant: 'Nizam Dum House',
+    name: 'Fresh Lime Soda',
+    description: 'Refreshing lime soda served chilled.',
+    price: 59,
+    category: 'Beverages',
+    image: 'https://images.unsplash.com/photo-1513558161293-cdaf765edfd4?w=1000',
+    images: [],
+    veg: true,
+  },
+
+  // 9. FRENCH FRIES
+  {
+    id: 'm9',
+    restaurantId: 'r2',
+    restaurant: 'Fire & Crust',
+    name: 'Classic French Fries',
+    description: 'Golden crispy fries seasoned with a little salt.',
+    price: 99,
+    category: 'Sides',
+    image: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=1000',
+    images: [],
+    veg: true,
+  },
+
+  // 10. GARLIC BREAD
+  {
+    id: 'm10',
+    restaurantId: 'r2',
+    restaurant: 'Fire & Crust',
+    name: 'Cheesy Garlic Bread',
+    description: 'Toasted garlic bread topped with melted cheese.',
+    price: 149,
+    category: 'Sides',
+    image: 'https://images.unsplash.com/photo-1619531040576-f9416740661f?w=1000',
+    images: [],
+    veg: true,
+  },
+
+  // 11. ONION RINGS
+  {
+    id: 'm11',
+    restaurantId: 'r2',
+    restaurant: 'Fire & Crust',
+    name: 'Crispy Onion Rings',
+    description: 'Crunchy golden onion rings with a delicious coating.',
+    price: 119,
+    category: 'Sides',
+    image: 'https://images.unsplash.com/photo-1639024471283-03518883512d?w=1000',
+    images: [],
+    veg: true,
+  },
+
 ];
 

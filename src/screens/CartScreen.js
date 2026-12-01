@@ -1,10 +1,20 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Image, TextInput, StyleSheet } from 'react-native';
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  Image,
+  TextInput,
+  StyleSheet,
+  Alert,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AppHeader from '../components/AppHeader';
 import PrimaryButton from '../components/PrimaryButton';
 import { useShop } from '../context/ShopContext';
 import { colors } from '../constants/colors';
+import { menuItems } from '../data/catalog';
 
 import {
   validateCoupon,
@@ -13,7 +23,12 @@ import {
 } from '../data/offersData';
 
 export default function CartScreen({ navigation, route }) {
-  const { cart, changeQuantity, removeFromCart } = useShop();
+  const {
+    cart,
+    changeQuantity,
+    removeFromCart,
+    addToCart,
+  } = useShop();
 
 
 
@@ -45,6 +60,40 @@ export default function CartScreen({ navigation, route }) {
     subtotal + deliveryFee + taxes - discount - freeDeliveryDiscount
   );
 
+  
+// RECOMMENDATION AND DELIVERY STATES
+const [activeMealTab, setActiveMealTab] = useState('Popular');
+const [deliverySlot, setDeliverySlot] = useState('20–25 mins');
+const [instruction, setInstruction] = useState('');
+
+// MEAL RECOMMENDATIONS
+const mealRecommendations = {
+  Popular: menuItems.filter(
+    (item) => !['Beverages', 'Sides'].includes(item.category)
+  ),
+  Beverages: menuItems.filter(
+    (item) => item.category === 'Beverages'
+  ),
+  Sides: menuItems.filter(
+    (item) => item.category === 'Sides'
+  ),
+};
+
+const currentRecommendations =
+  mealRecommendations[activeMealTab] || [];
+
+// SAVINGS
+const totalSavings = discount + freeDeliveryDiscount;
+
+
+  // // SAVINGS
+  // const totalSavings =
+  //   discount + freeDeliveryDiscount;
+
+  // const [activeMealTab, setActiveMealTab] = useState('Popular');
+  // const [deliverySlot, setDeliverySlot] = useState('20–25 mins');
+  // const [instruction, setInstruction] = useState('');
+
   const handleApplyCoupon = (code = coupon) => {
     const result = validateCoupon(code, subtotal);
 
@@ -69,25 +118,25 @@ export default function CartScreen({ navigation, route }) {
   };
 
   useEffect(() => {
-  const incomingCode = route?.params?.couponCode;
+    const incomingCode = route?.params?.couponCode;
 
-  if (!incomingCode) return;
+    if (!incomingCode) return;
 
-  setCoupon(incomingCode.toUpperCase());
+    setCoupon(incomingCode.toUpperCase());
 
-  const result = validateCoupon(incomingCode, subtotal);
+    const result = validateCoupon(incomingCode, subtotal);
 
-  if (!result.valid) {
-    setAppliedOffer(null);
-    setCouponError(true);
+    if (!result.valid) {
+      setAppliedOffer(null);
+      setCouponError(true);
+      setCouponMessage(result.message);
+      return;
+    }
+
+    setAppliedOffer(result.offer);
+    setCouponError(false);
     setCouponMessage(result.message);
-    return;
-  }
-
-  setAppliedOffer(result.offer);
-  setCouponError(false);
-  setCouponMessage(result.message);
-}, [route?.params?.couponCode, subtotal]);
+  }, [route?.params?.couponCode, subtotal]);
 
 
 
@@ -102,6 +151,141 @@ export default function CartScreen({ navigation, route }) {
             <View style={{ flex: 1 }}><Text style={styles.name}>{item.name}</Text><Text style={styles.muted}>{item.portion || 'Regular'}{item.extras?.length ? ` · ${item.extras.join(', ')}` : ''}</Text><TouchableOpacity onPress={() => removeFromCart(item.key)}><Text style={styles.remove}>Remove</Text></TouchableOpacity></View>
             <View style={styles.right}><View style={styles.stepper}><TouchableOpacity onPress={() => changeQuantity(item.key, -1)}><Text style={styles.step}>−</Text></TouchableOpacity><Text style={styles.qty}>{item.quantity}</Text><TouchableOpacity onPress={() => changeQuantity(item.key, 1)}><Text style={styles.step}>＋</Text></TouchableOpacity></View><Text style={styles.price}>₹{item.price * item.quantity}</Text></View>
           </View>)}
+
+          {/* ORDER SAVINGS */}
+          {appliedOffer && totalSavings > 0 && (
+            <View style={styles.savingsBanner}>
+              <Ionicons name="pricetag" size={18} color="#2876C7" />
+              <Text style={styles.savingsText}>
+                You saved ₹{totalSavings.toFixed(0)} on this order!
+              </Text>
+            </View>
+          )}
+
+
+          {/* COMPLETE YOUR MEAL */}
+          <View style={styles.recommendationSection}>
+            <View style={styles.recommendationHeading}>
+              <View style={styles.recommendationIcon}>
+                <Ionicons name="restaurant-outline" size={19} color={colors.ink} />
+              </View>
+              <Text style={styles.recommendationTitle}>
+                Complete your meal with
+              </Text>
+            </View>
+
+            <View style={styles.mealTabs}>
+              {['Popular', 'Beverages', 'Sides'].map((tab) => (
+                <TouchableOpacity
+                  key={tab}
+                  onPress={() => setActiveMealTab(tab)}
+                  style={[
+                    styles.mealTab,
+                    activeMealTab === tab && styles.mealTabActive,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.mealTabText,
+                      activeMealTab === tab && styles.mealTabTextActive,
+                    ]}
+                  >
+                    {tab}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.recommendationList}
+            >
+              {currentRecommendations.map((item) => {
+                const alreadyAdded = cart.some(
+                  (cartItem) => cartItem.id === item.id
+                );
+
+                return (
+                  <View key={item.id} style={styles.recommendationCard}>
+                    <Image
+                      source={{ uri: item.image }}
+                      style={styles.recommendationImage}
+                    />
+
+                    <View style={styles.vegIndicator}>
+                      <View
+                        style={{
+                          width: 7,
+                          height: 7,
+                          borderRadius: 4,
+                          backgroundColor: item.veg ? '#159447' : '#D93636',
+                        }}
+                      />
+                    </View>
+
+                    <TouchableOpacity
+                      style={styles.addRecommendation}
+                      onPress={() =>
+                        addToCart({
+                          ...item,
+                          portion: 'Regular',
+                          extras: [],
+                        })
+                      }
+                    >
+                      <Ionicons
+                        name="add"
+                        size={22}
+                        color={colors.teal}
+                      />
+                    </TouchableOpacity>
+
+                    <Text numberOfLines={2} style={styles.recommendationName}>
+                      {item.name}
+                    </Text>
+
+                    <Text style={styles.recommendationPrice}>
+                      ₹{item.price}
+                    </Text>
+
+                    {alreadyAdded && (
+                      <Text style={styles.alreadyAddedText}>
+                        Added to cart
+                      </Text>
+                    )}
+                  </View>
+                );
+              })}
+            </ScrollView>
+          </View>
+{/* GOLD MEMBERSHIP PROMOTION */}
+<View style={styles.goldBanner}>
+  <View style={{ flex: 1 }}>
+    <Text style={styles.goldTitle}>
+      Save ₹24 with free delivery
+    </Text>
+
+    <Text style={styles.goldDescription}>
+      Add Gold at ₹1 for 3 months
+    </Text>
+
+    <TouchableOpacity
+      onPress={() => navigation.navigate('Offers')}
+    >
+      <Text style={styles.learnMore}>
+        Learn More ›
+      </Text>
+    </TouchableOpacity>
+  </View>
+
+  <TouchableOpacity
+    style={styles.goldApplyButton}
+    onPress={() => navigation.navigate('Offers')}
+  >
+    <Text style={styles.goldApplyText}>APPLY</Text>
+  </TouchableOpacity>
+</View>
 
           <View style={styles.couponBox}>
             <View style={{ flex: 1 }}>
@@ -161,12 +345,104 @@ export default function CartScreen({ navigation, route }) {
                 size={17}
                 color={colors.teal}
               />
-              <Text style={styles.appliedCouponText}>
-                {appliedOffer.code} applied successfully
-              </Text>
+             <View style={{ flex: 1 }}>
+  <Text style={styles.appliedCouponText}>
+    You saved ₹{totalSavings.toFixed(0)} with '{appliedOffer.code}'
+  </Text>
+
+  <TouchableOpacity
+    onPress={() => navigation.navigate('Offers')}
+  >
+    <Text style={styles.viewCoupons}>
+      View all coupons ›
+    </Text>
+  </TouchableOpacity>
+</View>
+
+<TouchableOpacity onPress={handleRemoveCoupon}>
+  <Text style={styles.removeCoupon}>Remove</Text>
+</TouchableOpacity>
             </View>
           ) : null}
 
+{/* DELIVERY DETAILS */}
+<View style={styles.deliveryCard}>
+  <View style={styles.deliveryRow}>
+    <Ionicons name="flash" size={19} color={colors.teal} />
+
+    <View style={{ flex: 1 }}>
+      <Text style={styles.deliveryText}>
+        Delivery in{' '}
+        <Text style={styles.deliveryHighlight}>
+          {deliverySlot}
+        </Text>
+      </Text>
+
+      <TouchableOpacity
+        onPress={() =>
+          Alert.alert('Schedule delivery', 'Choose your delivery time', [
+            {
+              text: 'As soon as possible',
+              onPress: () => setDeliverySlot('20–25 mins'),
+            },
+            {
+              text: 'In 45 minutes',
+              onPress: () => setDeliverySlot('45 minutes'),
+            },
+            {
+              text: 'In 60 minutes',
+              onPress: () => setDeliverySlot('60 minutes'),
+            },
+            { text: 'Cancel', style: 'cancel' },
+          ])
+        }
+      >
+        <Text style={styles.scheduleText}>
+          Want this later? Schedule it
+        </Text>
+      </TouchableOpacity>
+    </View>
+
+    <Ionicons name="chevron-forward" size={17} color={colors.muted} />
+  </View>
+
+  <View style={styles.deliveryDivider} />
+
+  <View style={styles.deliveryRow}>
+    <Ionicons name="location-outline" size={19} color={colors.muted} />
+
+    <View style={{ flex: 1 }}>
+      <Text style={styles.deliveryText}>Delivery at Home</Text>
+      <Text style={styles.addressPreview}>
+        Your saved delivery address
+      </Text>
+    </View>
+
+    <TouchableOpacity
+      onPress={() =>
+        Alert.alert(
+          'Delivery address',
+          'You can edit your delivery address during checkout.'
+        )
+      }
+    >
+      <Ionicons name="chevron-forward" size={17} color={colors.muted} />
+    </TouchableOpacity>
+  </View>
+
+  <Text style={styles.instructionLabel}>
+    Add instructions for delivery partner
+  </Text>
+
+  <TextInput
+    value={instruction}
+    onChangeText={setInstruction}
+    placeholder="E.g. Ring the bell, leave at the door..."
+    placeholderTextColor={colors.muted}
+    style={styles.instructionInput}
+    multiline
+  />
+</View>
 
           <View style={styles.bill}>
             <Text style={styles.billTitle}>Bill details</Text>
@@ -264,4 +540,225 @@ const styles = StyleSheet.create(
       fontSize: 10,
       fontWeight: '800',
     },
+
+savingsBanner: {
+  backgroundColor: '#E7F1FF',
+  borderRadius: 12,
+  padding: 13,
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 9,
+  marginBottom: 12,
+},
+savingsText: {
+  color: '#2876C7',
+  fontSize: 13,
+  fontWeight: '900',
+},
+recommendationSection: {
+  backgroundColor: '#FFFFFF',
+  borderRadius: 16,
+  padding: 12,
+  marginBottom: 13,
+},
+recommendationHeading: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 10,
+  marginBottom: 12,
+},
+recommendationIcon: {
+  width: 34,
+  height: 34,
+  borderRadius: 18,
+  backgroundColor: colors.soft,
+  alignItems: 'center',
+  justifyContent: 'center',
+},
+recommendationTitle: {
+  fontSize: 13,
+  fontWeight: '900',
+  color: colors.ink,
+},
+mealTabs: {
+  flexDirection: 'row',
+  backgroundColor: '#F1F4F3',
+  borderRadius: 25,
+  padding: 4,
+  marginBottom: 13,
+},
+mealTab: {
+  flex: 1,
+  alignItems: 'center',
+  paddingVertical: 9,
+  borderRadius: 22,
+},
+mealTabActive: {
+  backgroundColor: '#FFFFFF',
+},
+mealTabText: {
+  color: colors.muted,
+  fontSize: 11,
+  fontWeight: '700',
+},
+mealTabTextActive: {
+  color: colors.ink,
+  fontWeight: '900',
+},
+recommendationList: {
+  gap: 12,
+  paddingRight: 5,
+},
+recommendationCard: {
+  width: 112,
+  position: 'relative',
+},
+recommendationImage: {
+  width: 112,
+  height: 82,
+  borderRadius: 11,
+  backgroundColor: colors.soft,
+},
+vegIndicator: {
+  position: 'absolute',
+  top: 6,
+  left: 6,
+  width: 15,
+  height: 15,
+  borderRadius: 4,
+  borderWidth: 1,
+  borderColor: '#159447',
+  backgroundColor: '#FFFFFF',
+  alignItems: 'center',
+  justifyContent: 'center',
+},
+addRecommendation: {
+  position: 'absolute',
+  right: 5,
+  top: 56,
+  width: 30,
+  height: 30,
+  borderRadius: 8,
+  backgroundColor: '#FFFFFF',
+  borderWidth: 1,
+  borderColor: colors.teal,
+  alignItems: 'center',
+  justifyContent: 'center',
+  elevation: 2,
+},
+recommendationName: {
+  fontSize: 11,
+  fontWeight: '800',
+  color: colors.ink,
+  marginTop: 9,
+  minHeight: 29,
+},
+recommendationPrice: {
+  fontSize: 11,
+  fontWeight: '800',
+  color: colors.ink,
+  marginTop: 4,
+},
+alreadyAddedText: {
+  fontSize: 9,
+  color: colors.teal,
+  marginTop: 3,
+  fontWeight: '800',
+},
+goldBanner: {
+  backgroundColor: '#FFF9E9',
+  borderRadius: 15,
+  padding: 15,
+  flexDirection: 'row',
+  alignItems: 'center',
+  marginBottom: 13,
+  borderWidth: 1,
+  borderColor: '#F5E7C4',
+},
+goldTitle: {
+  fontSize: 13,
+  fontWeight: '900',
+  color: '#2876C7',
+},
+goldDescription: {
+  fontSize: 11,
+  color: colors.ink,
+  marginTop: 8,
+},
+learnMore: {
+  fontSize: 10,
+  color: colors.muted,
+  marginTop: 8,
+},
+goldApplyButton: {
+  borderWidth: 1,
+  borderColor: colors.teal,
+  borderRadius: 9,
+  paddingHorizontal: 16,
+  paddingVertical: 10,
+},
+goldApplyText: {
+  fontSize: 11,
+  fontWeight: '900',
+  color: colors.teal,
+},
+viewCoupons: {
+  fontSize: 10,
+  color: colors.muted,
+  marginTop: 7,
+},
+deliveryCard: {
+  backgroundColor: '#FFFFFF',
+  borderRadius: 16,
+  padding: 15,
+  marginTop: 13,
+},
+deliveryRow: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 11,
+},
+deliveryText: {
+  fontSize: 12,
+  color: colors.ink,
+  fontWeight: '700',
+},
+deliveryHighlight: {
+  color: colors.teal,
+  fontWeight: '900',
+},
+scheduleText: {
+  fontSize: 11,
+  color: colors.ink,
+  textDecorationLine: 'underline',
+  marginTop: 8,
+},
+deliveryDivider: {
+  height: 1,
+  backgroundColor: colors.border,
+  marginVertical: 15,
+},
+addressPreview: {
+  color: colors.muted,
+  fontSize: 11,
+  marginTop: 6,
+},
+instructionLabel: {
+  fontSize: 11,
+  color: colors.ink,
+  fontWeight: '800',
+  marginTop: 17,
+},
+instructionInput: {
+  borderWidth: 1,
+  borderColor: colors.border,
+  borderRadius: 9,
+  padding: 10,
+  fontSize: 11,
+  color: colors.ink,
+  marginTop: 9,
+  minHeight: 55,
+  textAlignVertical: 'top',
+},
+
   });

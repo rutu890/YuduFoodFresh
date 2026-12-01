@@ -12,7 +12,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { colors, gradients } from "../constants/colors";
-import BottomTabBar from "../components/BottomTabBar";
+// import BottomTabBar from "../components/BottomTabBar";
 import { getInitials, useShop } from "../context/ShopContext";
 
 const MY_ACCOUNT = [
@@ -27,7 +27,7 @@ const MY_ACCOUNT = [
     id: "addresses",
     icon: "location-outline",
     title: "Saved Addresses",
-    subtitle: "Home, Office (Tech Park) & 2 others",
+    subtitle: "Manage your saved delivery locations",
     badge: "",
     route: "ManageAddresses",
   },
@@ -35,7 +35,7 @@ const MY_ACCOUNT = [
     id: "payments",
     icon: "wallet-outline",
     title: "Payments & YUDU Pay",
-    subtitle: "HDFC ••4821, Google Pay & Y...",
+    subtitle: "Manage your payment methods",
     pillMeta: "₹240 Bal",
   },
 ];
@@ -61,7 +61,7 @@ const PREFERENCES = [
     id: "language",
     icon: "shield-checkmark-outline",
     title: "Language & Security",
-    subtitle: "English (IN) · Fingerprint Lock Enabled",
+    subtitle: "Language, password and security preferences",
     route: "LanguageSecurity",
   },
 ];
@@ -151,10 +151,22 @@ function RowItem({ item, onPress, vegOnly, onVegToggle }) {
 }
 
 export default function ProfileScreen({ navigation }) {
-  const [vegOnly, setVegOnly] = useState(false);
-  const { cart, profile } = useShop();
-  const cartCount = cart.reduce((sum, item) => sum + (item.quantity || 1), 0);
-  const initials = getInitials(profile.name);
+
+  const { profile, updateProfile, orders } = useShop();
+
+  const initials = getInitials(profile?.name || '');
+
+  const vegOnly = profile?.dietary === 'Pure Veg';
+
+  const handleVegToggle = (enabled) => {
+    updateProfile({
+      dietary: enabled ? 'Pure Veg' : 'No Preference',
+    });
+  };
+  // const [vegOnly, setVegOnly] = useState(false);
+  // const { cart, profile } = useShop();
+  // // const cartCount = cart.reduce((sum, item) => sum + (item.quantity || 1), 0);
+  // const initials = getInitials(profile.name);
 
   const handleRowPress = (item) => {
     if (item.route) {
@@ -198,6 +210,7 @@ export default function ProfileScreen({ navigation }) {
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
+
         {/* Hero Profile Card */}
         <LinearGradient
           colors={gradients.warm}
@@ -205,37 +218,38 @@ export default function ProfileScreen({ navigation }) {
           end={{ x: 1, y: 1 }}
           style={styles.heroCard}
         >
+          {/* Avatar and personal details */}
           <View style={styles.avatarRow}>
             <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{initials}</Text>
+              {profile?.photoUri ? (
+                <Image
+                  source={{ uri: profile.photoUri }}
+                  style={styles.profileAvatarImage}
+                  resizeMode="cover"
+                />
+              ) : (
+                <Text style={styles.avatarText}>{initials}</Text>
+              )}
+
               <View style={styles.verifiedDot}>
                 <Ionicons name="checkmark" size={10} color={colors.white} />
               </View>
             </View>
 
             <View style={styles.nameBlock}>
-              <View style={styles.nameRow}>
-                <Text style={styles.heroName}>{profile.name}</Text>
-                <Ionicons
-                  name="checkmark-circle"
-                  size={15}
-                  color={colors.aqua}
-                />
-              </View>
-              <Text style={styles.heroPhone}>{profile.phone}</Text>
-              <Text style={styles.heroEmail}>{profile.email}</Text>
+              <Text style={styles.heroName}>
+                {profile?.name || 'Welcome to YUDU'}
+              </Text>
+              <Text style={styles.heroPhone}>
+                {profile?.phone || 'Add your mobile number'}
+              </Text>
+              <Text style={styles.heroEmail}>
+                {profile?.email || 'Add your email address'}
+              </Text>
             </View>
-
-            <TouchableOpacity
-              style={styles.editBtn}
-              activeOpacity={0.75}
-              onPress={() => navigation.navigate("EditProfile")}
-            >
-              <Ionicons name="pencil-outline" size={12} color={colors.white} />
-              <Text style={styles.editText}>Edit</Text>
-            </TouchableOpacity>
           </View>
 
+          {/* Membership */}
           <View style={styles.memberBar}>
             <Ionicons name="ribbon-outline" size={14} color={colors.mango} />
             <Text style={styles.memberHighlight}>YUDU GOLD MEMBER</Text>
@@ -243,9 +257,10 @@ export default function ProfileScreen({ navigation }) {
             <Text style={styles.memberSub}>Top 5% Foodie</Text>
           </View>
 
+          {/* Statistics */}
           <View style={styles.statsRow}>
             <View style={styles.statBox}>
-              <Text style={styles.statNum}>24</Text>
+              <Text style={styles.statNum}>{orders?.length || 0}</Text>
               <Text style={styles.statLabel}>Orders Placed</Text>
             </View>
 
@@ -258,19 +273,14 @@ export default function ProfileScreen({ navigation }) {
 
             <View style={styles.statBox}>
               <View style={styles.coinsRow}>
-                <Ionicons
-                  name="at-circle-outline"
-                  size={14}
-                  color={colors.mango}
-                />
-                <Text style={[styles.statNum, { color: colors.mango }]}>
-                  350
-                </Text>
+                <Ionicons name="at-circle-outline" size={14} color={colors.mango} />
+                <Text style={[styles.statNum, { color: colors.mango }]}>350</Text>
               </View>
               <Text style={styles.statLabel}>YUDU Coins</Text>
             </View>
           </View>
         </LinearGradient>
+
 
         {/* Free Delivery Banner */}
         <View style={styles.banner}>
@@ -307,7 +317,7 @@ export default function ProfileScreen({ navigation }) {
               <RowItem
                 item={item}
                 vegOnly={vegOnly}
-                onVegToggle={setVegOnly}
+                onVegToggle={handleVegToggle}
                 onPress={() => handleRowPress(item)}
               />
               {idx < PREFERENCES.length - 1 && <View style={styles.divider} />}
@@ -342,11 +352,11 @@ export default function ProfileScreen({ navigation }) {
       </ScrollView>
 
       {/* Bottom Tab Bar: Home, Restaurants, Cart, Offers */}
-      <BottomTabBar
+      {/* <BottomTabBar
         navigation={navigation}
         active="Profile"
         cartCount={cartCount}
-      />
+      /> */}
     </View>
   );
 }
@@ -410,23 +420,40 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
 
+
   heroCard: {
     marginHorizontal: 16,
     marginTop: 14,
     borderRadius: 22,
-    padding: 18,
+    padding: 16,
     elevation: 4,
     shadowColor: colors.orangeDeep,
-    shadowOpacity: 0.22,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
   },
+
   avatarRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    marginBottom: 14,
+    marginBottom: 12,
   },
+
+  memberBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 6,
+    backgroundColor: "rgba(255, 255, 255, 0.16)",
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.2)",
+  },
+
   avatar: {
     width: 58,
     height: 58,
@@ -741,4 +768,9 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     fontSize: 14,
   },
+  profileAvatarImage: {
+  width: "100%",
+  height: "100%",
+  borderRadius: 29,
+},
 });

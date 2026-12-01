@@ -8,7 +8,9 @@ import {
   StyleSheet,
   StatusBar,
   Alert,
+  Image,
 } from "react-native";
+import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { colors, gradients } from "../constants/colors";
@@ -45,12 +47,47 @@ export default function EditProfileScreen({ navigation }) {
   // const [cuisines, setCuisines] = useState(profile.cuisines);
 
   const [name, setName] = useState(profile?.name || '');
-const [phone, setPhone] = useState(profile?.phone || '');
-const [email, setEmail] = useState(profile?.email || '');
-const [dob, setDob] = useState(profile?.dob || '');
-const [gender, setGender] = useState(profile?.gender || '');
-const [dietary, setDietary] = useState(profile?.dietary || 'No Preference');
-const [cuisines, setCuisines] = useState(profile?.cuisines || []);
+  const [phone, setPhone] = useState(profile?.phone || '');
+  const [email, setEmail] = useState(profile?.email || '');
+  const [dob, setDob] = useState(profile?.dob || '');
+  const [gender, setGender] = useState(profile?.gender || '');
+  const [dietary, setDietary] = useState(profile?.dietary || 'No Preference');
+  const [cuisines, setCuisines] = useState(profile?.cuisines || []);
+
+  const [profilePhotoUri, setProfilePhotoUri] = useState(
+    profile?.photoUri || null
+  );
+
+
+  const handlePickImage = async () => {
+    try {
+      const permission =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+      if (!permission.granted) {
+        Alert.alert(
+          "Permission Required",
+          "Please allow gallery access to select your profile picture."
+        );
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets?.length) {
+        setProfilePhotoUri(result.assets[0].uri);
+      }
+    } catch (error) {
+      console.error("Profile image picker error:", error);
+      Alert.alert("Unable to Select Photo", "Please try again.");
+    }
+  };
+
 
   const toggleCuisine = (item) => {
     setCuisines((current) =>
@@ -60,23 +97,117 @@ const [cuisines, setCuisines] = useState(profile?.cuisines || []);
     );
   };
 
-  const handleSave = () => {
-    const trimmedName = name.trim();
-    if (!trimmedName) {
-      Alert.alert("Invalid Name", "Please enter your full name.");
+ 
+const handleSave = () => {
+  const trimmedName = name.trim();
+  const trimmedPhone = phone.trim();
+  const trimmedEmail = email.trim();
+  const trimmedDob = dob.trim();
+
+  // Name validation
+  if (!trimmedName || trimmedName.length < 2) {
+    Alert.alert(
+      "Invalid Name",
+      "Please enter a name with at least 2 characters."
+    );
+    return;
+  }
+
+  // Indian mobile number validation
+  const phoneDigits = trimmedPhone.replace(/\D/g, "");
+  const normalizedPhone = phoneDigits.startsWith("91") &&
+    phoneDigits.length === 12
+      ? phoneDigits.slice(2)
+      : phoneDigits;
+
+  if (!/^[6-9]\d{9}$/.test(normalizedPhone)) {
+    Alert.alert(
+      "Invalid Mobile Number",
+      "Please enter a valid 10-digit Indian mobile number."
+    );
+    return;
+  }
+
+  // Email validation (optional field)
+  if (
+    trimmedEmail &&
+    !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmedEmail)
+  ) {
+    Alert.alert(
+      "Invalid Email",
+      "Please enter a valid email address."
+    );
+    return;
+  }
+
+  // Date validation (optional, DD/MM/YYYY)
+  if (trimmedDob) {
+    const match = trimmedDob.match(
+      /^(\d{2})\/(\d{2})\/(\d{4})$/
+    );
+
+    if (!match) {
+      Alert.alert(
+        "Invalid Date",
+        "Please enter your date of birth in DD/MM/YYYY format."
+      );
       return;
     }
-    updateProfile({
-      name: trimmedName,
-      phone: phone.trim() || profile.phone,
-      email: email.trim() || profile.email,
-      dob: dob.trim() || profile.dob,
-      gender,
-      dietary,
-      cuisines,
-    });
-    navigation.goBack();
-  };
+
+    const [, day, month, year] = match;
+    const date = new Date(
+      Number(year),
+      Number(month) - 1,
+      Number(day)
+    );
+
+    const validDate =
+      date.getFullYear() === Number(year) &&
+      date.getMonth() === Number(month) - 1 &&
+      date.getDate() === Number(day);
+
+    if (
+      !validDate ||
+      date > new Date() ||
+      Number(year) < 1900
+    ) {
+      Alert.alert("Invalid Date", "Please enter a valid date of birth.");
+      return;
+    }
+  }
+
+  // Cuisine validation
+  if (cuisines.length < 3) {
+    Alert.alert(
+      "Select Your Preferences",
+      "Please select at least 3 favorite cuisines."
+    );
+    return;
+  }
+
+  updateProfile({
+    name: trimmedName,
+    phone: normalizedPhone,
+    email: trimmedEmail,
+    dob: trimmedDob,
+    gender,
+    dietary,
+    cuisines,
+    photoUri: profilePhotoUri,
+  });
+
+  Alert.alert(
+    "Profile Updated!",
+    "Your profile details have been saved successfully.",
+    [
+      {
+        text: "Continue",
+        onPress: () => navigation.goBack(),
+      },
+    ]
+  );
+};
+
 
   const initials = getInitials(name);
 
@@ -112,17 +243,20 @@ const [cuisines, setCuisines] = useState(profile?.cuisines || []);
         >
           <View style={styles.avatarWrap}>
             <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{initials}</Text>
+              {profilePhotoUri ? (
+                <Image
+                  source={{ uri: profilePhotoUri }}
+                  style={styles.avatarImage}
+                  resizeMode="cover"
+                />
+              ) : (
+                <Text style={styles.avatarText}>{initials}</Text>
+              )}
             </View>
             <TouchableOpacity
               style={styles.cameraBtn}
               activeOpacity={0.8}
-              onPress={() =>
-                Alert.alert(
-                  "Profile Photo",
-                  "Photo upload will be available soon.",
-                )
-              }
+              onPress={handlePickImage}
             >
               <Ionicons name="camera-outline" size={13} color={colors.white} />
             </TouchableOpacity>
@@ -216,7 +350,7 @@ const [cuisines, setCuisines] = useState(profile?.cuisines || []);
             <TextInput
               value={dob}
               onChangeText={setDob}
-              placeholder="DD Month YYYY"
+              placeholder="DD/MM/YYYY"
               placeholderTextColor={colors.muted}
               style={styles.input}
             />
@@ -475,6 +609,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  avatarImage: {
+  width: "100%",
+  height: "100%",
+  borderRadius: 36,
+},
   avatarText: {
     color: colors.orangeDeep,
     fontWeight: "900",

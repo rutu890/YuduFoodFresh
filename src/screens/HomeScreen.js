@@ -911,7 +911,11 @@ export default function HomeScreen({ navigation, route }) {
               <View style={styles.notificationBadge} />
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.profileCircle}>
+            <TouchableOpacity
+              style={styles.profileCircle}
+              onPress={() => navigation.navigate('Profile')}
+              activeOpacity={0.75}
+            >
               <Text style={styles.profileText}>YU</Text>
             </TouchableOpacity>
           </View>

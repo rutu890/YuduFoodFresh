@@ -17,28 +17,27 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       }
     },
-  "web": {
-  "bundler": "metro",
-  "output": "single",
-  "favicon": "./assets/favicon.png"
-},
-   
-"plugins": [
-  "expo-image",
-  "expo-status-bar",
-  [
-    "expo-location",
-    {
-      "locationWhenInUsePermission": "Allow YUDU Food to use your location to find nearby restaurants and deliver orders."
-    }
-  ],
-  [
-    "react-native-maps",
-    {
-      "androidGoogleMapsApiKey": "YOUR_GOOGLE_MAPS_API_KEY"
-    }
-  ]
-]
-
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-image",
+      "expo-status-bar",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow YUDU Food to use your location to find nearby restaurants and deliver orders."
+        }
+      ],
+      [
+        "react-native-maps",
+        {
+          "androidGoogleMapsApiKey": "YOUR_GOOGLE_MAPS_API_KEY"
+        }
+      ],
+      "expo-audio"
+    ]
   }
 }

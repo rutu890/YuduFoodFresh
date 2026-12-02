@@ -26,36 +26,6 @@ export const colors = {
   border: '#F0E5DE',
 };
 
-// export const gradients = {
-//   hero: [
-//     colors.orange,
-//     '#FF7A18',
-//     colors.watermelon,
-//   ],
-
-//   warm: [
-//     colors.orangeDeep,
-//     colors.orange,
-//     '#FF8A24',
-//   ],
-
-//   ocean: [
-//     colors.skyBlue,
-//     colors.blue,
-//     colors.blueDeep,
-//   ],
-
-//   vibrant: [
-//     colors.orange,
-//     colors.watermelon,
-//     colors.blue,
-//   ],
-
-//   fresh: [
-//     colors.teal,
-//     '#00A89B',
-//   ],
-// };
 
 export const gradients = {
   hero: [colors.orange, '#FF7A18', colors.watermelon],

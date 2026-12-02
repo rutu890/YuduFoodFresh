@@ -13,6 +13,17 @@ const INITIAL_PROFILE = {
   cuisines: [],
 };
 
+
+const INITIAL_NOTIFICATION_PREFS = {
+  orderStatusAlerts: true,
+  deliveryPartnerCalls: true,
+  exclusiveFlashDeals: true,
+  recommendationsReminders: true,
+  pushNotifications: true,
+  smsAlerts: true,
+};
+
+
 export function getInitials(name = '') {
   const words = name.trim().split(/\s+/).filter(Boolean);
 
@@ -29,6 +40,9 @@ export function ShopProvider({ children }) {
   const [favorites, setFavorites] = useState(['r1', 'r2']);
 
   const [profile, setProfile] = useState(INITIAL_PROFILE);
+  const [notificationPrefs, setNotificationPrefs] = useState(
+    INITIAL_NOTIFICATION_PREFS
+  );
 
   const [orders, setOrders] = useState([
     {
@@ -64,6 +78,14 @@ export function ShopProvider({ children }) {
     setProfile((current) => ({
       ...current,
       ...updatedProfile,
+    }));
+  };
+
+  // NOTIFICATION PREFERENCES
+  const updateNotificationPrefs = (updatedPrefs) => {
+    setNotificationPrefs((current) => ({
+      ...current,
+      ...updatedPrefs,
     }));
   };
 
@@ -144,6 +166,7 @@ export function ShopProvider({ children }) {
       orders,
       activeOrder,
       profile,
+     notificationPrefs,
 
       addToCart,
       changeQuantity,
@@ -152,8 +175,16 @@ export function ShopProvider({ children }) {
       placeOrder,
       setActiveOrder,
       updateProfile,
+      updateNotificationPrefs,
     }),
-    [cart, favorites, orders, activeOrder, profile]
+ [
+  cart,
+  favorites,
+  orders,
+  activeOrder,
+  profile,
+  notificationPrefs,
+]
   );
 
   return (

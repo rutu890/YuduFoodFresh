@@ -140,6 +140,8 @@ import EditProfileScreen from '../screens/EditProfileScreen';
 import LanguageSecurityScreen from '../screens/LanguageSecurityScreen';
 import LegalPrivacyScreen from '../screens/LegalPrivacyScreen';
 import HelpCenterScreen from '../screens/HelpCenterScreen';
+import NotificationPreferencesScreen from '../screens/NotificationPreferencesScreen';
+
 
 const Stack = createNativeStackNavigator();
 
@@ -205,6 +207,7 @@ export default function AppNavigator() {
           options={{ animation: 'slide_from_right' }}
         />
 
+
         {/* Shopping and order screens */}
         <Stack.Screen name="Cart" component={CartScreen} />
         <Stack.Screen name="Checkout" component={CheckoutScreen} />
@@ -217,6 +220,8 @@ export default function AppNavigator() {
         <Stack.Screen name="LanguageSecurity" component={LanguageSecurityScreen} />
         <Stack.Screen name="LegalPrivacy" component={LegalPrivacyScreen} />
         <Stack.Screen name="HelpCenter" component={HelpCenterScreen} />
+        <Stack.Screen name="NotificationPreferences" component={NotificationPreferencesScreen} />
+
       </Stack.Navigator>
     </NavigationContainer>
   );

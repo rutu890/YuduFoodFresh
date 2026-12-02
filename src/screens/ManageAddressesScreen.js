@@ -1,5 +1,4 @@
-
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useState } from "react";
 import {
   View,
   Text,
@@ -8,37 +7,37 @@ import {
   ScrollView,
   Alert,
   ActivityIndicator,
-} from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
-import { StatusBar } from 'expo-status-bar';
+} from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
+import { Ionicons } from "@expo/vector-icons";
+import { StatusBar } from "expo-status-bar";
 
-import { colors } from '../constants/colors';
+import { colors } from "../constants/colors";
 import {
   getSavedAddresses,
   getActiveAddress,
   selectAddress,
   deleteAddress,
-} from '../utils/addressStorage';
+} from "../utils/addressStorage";
 
 const ADDRESS_ICONS = {
-  Home: 'home-outline',
-  Work: 'briefcase-outline',
-  Other: 'location-outline',
+  Home: "home-outline",
+  Work: "briefcase-outline",
+  Other: "location-outline",
 };
 
 const getAddressLabel = (address) => {
-  const type = address.addressType || address.type || 'Other';
+  const type = address.addressType || address.type || "Other";
 
-  if (type === 'Other') {
-    return address.customAddressName?.trim() || 'Other';
+  if (type === "Other") {
+    return address.customAddressName?.trim() || "Other";
   }
 
   return type;
 };
 
 const getAddressType = (address) =>
-  address.addressType || address.type || 'Other';
+  address.addressType || address.type || "Other";
 
 export default function ManageAddressesScreen({ navigation, route }) {
   const [addresses, setAddresses] = useState([]);
@@ -58,7 +57,7 @@ export default function ManageAddressesScreen({ navigation, route }) {
       setAddresses(saved);
       setActiveAddressState(active);
     } catch (error) {
-      Alert.alert('Unable to load addresses', 'Please try again.');
+      Alert.alert("Unable to load addresses", "Please try again.");
     } finally {
       setLoading(false);
     }
@@ -67,13 +66,13 @@ export default function ManageAddressesScreen({ navigation, route }) {
   useFocusEffect(
     useCallback(() => {
       loadAddresses();
-    }, [loadAddresses])
+    }, [loadAddresses]),
   );
 
   const handlePickExactLocation = (address) => {
-    navigation.navigate('MapLocationPicker', {
+    navigation.navigate("MapLocationPicker", {
       address,
-      returnTo: 'ManageAddresses',
+      returnTo: "ManageAddresses",
     });
   };
 
@@ -87,11 +86,11 @@ export default function ManageAddressesScreen({ navigation, route }) {
       setActiveAddressState({ ...address, isDefault: true });
 
       Alert.alert(
-        'Delivery address updated',
-        'Your selected delivery location has been updated.'
+        "Delivery address updated",
+        "Your selected delivery location has been updated.",
       );
     } catch (error) {
-      Alert.alert('Something went wrong', 'Please try again.');
+      Alert.alert("Something went wrong", "Please try again.");
     } finally {
       setUpdatingId(null);
     }
@@ -99,40 +98,41 @@ export default function ManageAddressesScreen({ navigation, route }) {
 
   const handleDelete = (address) => {
     Alert.alert(
-      'Delete address?',
-      `Are you sure you want to delete your ${address.customAddressName ||
-      address.addressType ||
-      address.type ||
-      'saved'
+      "Delete address?",
+      `Are you sure you want to delete your ${
+        address.customAddressName ||
+        address.addressType ||
+        address.type ||
+        "saved"
       } address?`,
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: "Cancel", style: "cancel" },
         {
-          text: 'Delete',
-          style: 'destructive',
+          text: "Delete",
+          style: "destructive",
           onPress: async () => {
             try {
               const updated = await deleteAddress(address.id);
               setAddresses(updated);
               setActiveAddressState(await getActiveAddress());
             } catch (error) {
-              Alert.alert('Unable to delete', 'Please try again.');
+              Alert.alert("Unable to delete", "Please try again.");
             }
           },
         },
-      ]
+      ],
     );
   };
 
   const handleAddAddress = () => {
-    navigation.navigate('ManualAddress', {
-      returnTo: 'ManageAddresses',
+    navigation.navigate("ManualAddress", {
+      returnTo: "ManageAddresses",
     });
   };
 
   const handleEditAddress = (address) => {
-    navigation.navigate('ManualAddress', {
-      returnTo: 'ManageAddresses',
+    navigation.navigate("ManualAddress", {
+      returnTo: "ManageAddresses",
       editAddress: address,
     });
   };
@@ -147,7 +147,7 @@ export default function ManageAddressesScreen({ navigation, route }) {
       address.postalCode || address.pinCode,
     ]
       .filter(Boolean)
-      .join(', ');
+      .join(", ");
 
   return (
     <View style={styles.container}>
@@ -164,9 +164,6 @@ export default function ManageAddressesScreen({ navigation, route }) {
 
         <View style={styles.headerText}>
           <Text style={styles.title}>Your addresses</Text>
-          <Text style={styles.subtitle}>
-            Manage your delivery locations
-          </Text>
         </View>
       </View>
 
@@ -196,8 +193,8 @@ export default function ManageAddressesScreen({ navigation, route }) {
 
             <Text style={styles.emptyTitle}>No saved addresses yet</Text>
             <Text style={styles.emptyDescription}>
-              Add your home, work or another delivery location to make
-              ordering easier.
+              Add your home, work or another delivery location to make ordering
+              easier.
             </Text>
 
             <TouchableOpacity
@@ -216,10 +213,7 @@ export default function ManageAddressesScreen({ navigation, route }) {
             return (
               <View
                 key={address.id}
-                style={[
-                  styles.addressCard,
-                  isActive && styles.activeCard,
-                ]}
+                style={[styles.addressCard, isActive && styles.activeCard]}
               >
                 <TouchableOpacity
                   style={styles.addressMain}
@@ -228,7 +222,10 @@ export default function ManageAddressesScreen({ navigation, route }) {
                 >
                   <View style={styles.addressIcon}>
                     <Ionicons
-                      name={ADDRESS_ICONS[getAddressType(address)] || 'location-outline'}
+                      name={
+                        ADDRESS_ICONS[getAddressType(address)] ||
+                        "location-outline"
+                      }
                       size={22}
                       color={isActive ? colors.orangeDeep : colors.teal}
                     />
@@ -242,21 +239,17 @@ export default function ManageAddressesScreen({ navigation, route }) {
 
                       {isActive && (
                         <View style={styles.defaultBadge}>
-                          <Text style={styles.defaultBadgeText}>
-                            SELECTED
-                          </Text>
+                          <Text style={styles.defaultBadgeText}>SELECTED</Text>
                         </View>
                       )}
                     </View>
 
                     <Text style={styles.addressText}>
-                      {formatAddress(address) || 'Address details unavailable'}
+                      {formatAddress(address) || "Address details unavailable"}
                     </Text>
 
                     {address.phone ? (
-                      <Text style={styles.phoneText}>
-                        {address.phone}
-                      </Text>
+                      <Text style={styles.phoneText}>{address.phone}</Text>
                     ) : null}
                   </View>
 
@@ -264,7 +257,7 @@ export default function ManageAddressesScreen({ navigation, route }) {
                     <ActivityIndicator color={colors.orange} />
                   ) : (
                     <Ionicons
-                      name={isActive ? 'radio-button-on' : 'radio-button-off'}
+                      name={isActive ? "radio-button-on" : "radio-button-off"}
                       size={22}
                       color={isActive ? colors.orange : colors.muted}
                     />
@@ -273,14 +266,17 @@ export default function ManageAddressesScreen({ navigation, route }) {
 
                 <View style={styles.cardDivider} />
 
-
                 <View style={styles.actionRow}>
                   <TouchableOpacity
                     style={styles.actionButton}
                     onPress={() => handleEditAddress(address)}
                     activeOpacity={0.75}
                   >
-                    <Ionicons name="create-outline" size={16} color={colors.teal} />
+                    <Ionicons
+                      name="create-outline"
+                      size={16}
+                      color={colors.teal}
+                    />
                     <Text style={styles.editText}>Edit</Text>
                   </TouchableOpacity>
 
@@ -305,9 +301,12 @@ export default function ManageAddressesScreen({ navigation, route }) {
                   <Text style={styles.mapLocationButtonText}>
                     Set exact delivery location
                   </Text>
-                  <Ionicons name="chevron-forward" size={17} color={colors.muted} />
+                  <Ionicons
+                    name="chevron-forward"
+                    size={17}
+                    color={colors.muted}
+                  />
                 </TouchableOpacity>
-
               </View>
             );
           })
@@ -329,11 +328,7 @@ export default function ManageAddressesScreen({ navigation, route }) {
             </Text>
           </View>
 
-          <Ionicons
-            name="chevron-forward"
-            size={20}
-            color={colors.muted}
-          />
+          <Ionicons name="chevron-forward" size={20} color={colors.muted} />
         </TouchableOpacity>
 
         <View style={styles.tipCard}>
@@ -343,8 +338,8 @@ export default function ManageAddressesScreen({ navigation, route }) {
             color={colors.orangeDeep}
           />
           <Text style={styles.tipText}>
-            Your selected address will be used to show nearby restaurants
-            and calculate delivery availability.
+            Your selected address will be used to show nearby restaurants and
+            calculate delivery availability.
           </Text>
         </View>
       </ScrollView>
@@ -358,8 +353,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.cream,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     backgroundColor: colors.white,
     paddingTop: 48,
     paddingBottom: 17,
@@ -371,8 +366,8 @@ const styles = StyleSheet.create({
     height: 43,
     borderRadius: 15,
     backgroundColor: colors.cream,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   headerText: {
     flex: 1,
@@ -380,7 +375,7 @@ const styles = StyleSheet.create({
   title: {
     color: colors.ink,
     fontSize: 19,
-    fontWeight: '900',
+    fontWeight: "900",
   },
   subtitle: {
     color: colors.muted,
@@ -392,25 +387,25 @@ const styles = StyleSheet.create({
     paddingBottom: 35,
   },
   sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: 13,
   },
   sectionTitle: {
     color: colors.ink,
     fontSize: 11,
-    fontWeight: '900',
+    fontWeight: "900",
     letterSpacing: 0.7,
   },
   count: {
     color: colors.teal,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: "800",
   },
   loadingContainer: {
     paddingVertical: 60,
-    alignItems: 'center',
+    alignItems: "center",
     gap: 12,
   },
   loadingText: {
@@ -421,7 +416,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     borderRadius: 20,
     padding: 25,
-    alignItems: 'center',
+    alignItems: "center",
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -430,25 +425,25 @@ const styles = StyleSheet.create({
     height: 72,
     borderRadius: 36,
     backgroundColor: colors.vanilla,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   emptyTitle: {
     color: colors.ink,
     fontSize: 16,
-    fontWeight: '900',
+    fontWeight: "900",
     marginTop: 15,
   },
   emptyDescription: {
     color: colors.muted,
     fontSize: 12,
     lineHeight: 19,
-    textAlign: 'center',
+    textAlign: "center",
     marginTop: 7,
   },
   emptyButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
     backgroundColor: colors.orange,
     borderRadius: 13,
@@ -459,7 +454,7 @@ const styles = StyleSheet.create({
   emptyButtonText: {
     color: colors.white,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: "900",
   },
   addressCard: {
     backgroundColor: colors.white,
@@ -474,8 +469,8 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   addressMain: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    alignItems: "flex-start",
     gap: 12,
   },
   addressIcon: {
@@ -483,25 +478,25 @@ const styles = StyleSheet.create({
     height: 42,
     borderRadius: 14,
     backgroundColor: colors.cream,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   addressDetails: {
     flex: 1,
   },
   nameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
     gap: 8,
   },
   addressType: {
     color: colors.ink,
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: "900",
   },
   defaultBadge: {
-    backgroundColor: '#E6F5EF',
+    backgroundColor: "#E6F5EF",
     borderRadius: 7,
     paddingHorizontal: 7,
     paddingVertical: 3,
@@ -509,7 +504,7 @@ const styles = StyleSheet.create({
   defaultBadgeText: {
     color: colors.tealDeep,
     fontSize: 8,
-    fontWeight: '900',
+    fontWeight: "900",
   },
   addressText: {
     color: colors.muted,
@@ -528,27 +523,27 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   actionRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
     paddingTop: 11,
-    alignItems: 'center',
+    alignItems: "center",
   },
   actionButton: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: 6,
     paddingVertical: 4,
   },
   editText: {
     color: colors.teal,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: "800",
   },
   deleteText: {
-    color: '#D94A45',
+    color: "#D94A45",
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: "800",
   },
   actionDivider: {
     width: 1,
@@ -559,11 +554,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     borderWidth: 1,
     borderColor: colors.border,
-    borderStyle: 'dashed',
+    borderStyle: "dashed",
     borderRadius: 17,
     padding: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 12,
     marginTop: 5,
   },
@@ -572,8 +567,8 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 13,
     backgroundColor: colors.vanilla,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   addTextContainer: {
     flex: 1,
@@ -581,7 +576,7 @@ const styles = StyleSheet.create({
   addTitle: {
     color: colors.ink,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: "900",
   },
   addSubtitle: {
     color: colors.muted,
@@ -592,8 +587,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.vanilla,
     borderRadius: 14,
     padding: 14,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    alignItems: "flex-start",
     gap: 9,
     marginTop: 18,
   },
@@ -604,21 +599,21 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   mapLocationButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: 8,
     marginTop: 12,
     paddingVertical: 11,
     paddingHorizontal: 12,
     borderRadius: 12,
-    backgroundColor: '#EAF7F4',
+    backgroundColor: "#EAF7F4",
   },
 
   mapLocationButtonText: {
     flex: 1,
     color: colors.tealDeep,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: "800",
   },
 });

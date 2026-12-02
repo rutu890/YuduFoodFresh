@@ -48,14 +48,21 @@ const CUISINES = [
 ];
 
 const FOOD_FACTS = [
-  'The average person makes more than 200 food-related decisions every day.',
-  'Honey never spoils. Archaeologists have found edible honey in ancient tombs!',
-  'Bananas are berries, but strawberries technically are not.',
-  'The word “salary” is often linked to the Latin word for salt.',
-  'Carrots were originally purple, not orange.',
-  'Pineapples take around two years to grow.',
-  'The crunch of a crisp is part of why it tastes so satisfying.',
-  'Chocolate was once used as currency by the Aztecs.',
+  "Bananas are berries, but strawberries aren't. Botany has a sense of humour! 🍌",
+
+  "Pizza is basically a socially acceptable excuse to eat cheese for every meal. 🍕",
+
+  "Chocolate was once used as currency. Finally, a world that made sense! 🍫",
+
+  "Carrots weren't always orange. They were originally purple! 🥕",
+
+  "Popcorn can jump several times its own height. Even snacks have energy! 🍿",
+
+  "Honey can stay edible for thousands of years. Talk about a long shelf life! 🍯",
+
+  "Pineapples can take around two years to grow. Good things take time! 🍍",
+
+  "The crunchier the food, the louder your happiness announcement! 😋"
 ];
 
 const SPARKS = [
@@ -76,7 +83,7 @@ const haptic = () => {
   if (Platform.OS === 'web') return;
   try {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  } catch {}
+  } catch { }
 };
 
 const rise = (v) => ({
@@ -91,7 +98,7 @@ function useAnimationsActive() {
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => setForeground(s === 'active'));
-    AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion).catch(() => {});
+    AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion).catch(() => { });
     const rm = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
     return () => {
       sub.remove();
@@ -257,13 +264,39 @@ const Spark = memo(function Spark({ left, top, size, color, dur, delay, active }
 
 const Background = memo(function Background({ active }) {
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Blob color={colors.orangeLight} size={300} style={{ top: -100, right: -100 }} dx={-30} dy={40} duration={6000} active={active} />
-      <Blob color={colors.mango} size={260} style={{ top: 320, left: -130 }} dx={40} dy={-30} duration={7000} active={active} />
-      <Blob color={colors.aqua} size={220} style={{ bottom: 60, right: -100 }} dx={-30} dy={-40} duration={6500} active={active} />
-      {SPARKS.map((s, i) => (
-        <Spark key={i} {...s} active={active} />
-      ))}
+    <View
+      style={StyleSheet.absoluteFill}
+      pointerEvents="none"
+    >
+      <Blob
+        color={colors.orangeLight}
+        size={300}
+        style={{ top: -100, right: -100 }}
+        dx={-30}
+        dy={40}
+        duration={6000}
+        active={active}
+      />
+
+      <Blob
+        color={colors.mango}
+        size={260}
+        style={{ top: 320, left: -130 }}
+        dx={40}
+        dy={-30}
+        duration={7000}
+        active={active}
+      />
+
+      <Blob
+        color={colors.aqua}
+        size={220}
+        style={{ bottom: 60, right: -100 }}
+        dx={-30}
+        dy={-40}
+        duration={6500}
+        active={active}
+      />
     </View>
   );
 });
@@ -282,7 +315,7 @@ const DeliveryIllustration = memo(function DeliveryIllustration({ active }) {
         {[0, 1, 2, 3, 4, 5, 6].map((dot) => <View key={dot} style={styles.routeDot} />)}
       </View>
       <View style={styles.destinationPin}>
-        <Ionicons name="home" size={17} color={colors.tealDeep} />
+        <Ionicons name="restaurant" size={19} color={colors.tealDeep} />
       </View>
       <Animated.View
         style={[
@@ -312,8 +345,17 @@ const DeliveryIllustration = memo(function DeliveryIllustration({ active }) {
           },
         ]}
       >
-        <Text style={{ fontSize: 18 }}>✨</Text>
+        {/* <Ionicons
+          name="home"
+          size={20}
+          color={colors.tealDeep}
+        /> */}
+
       </Animated.View>
+      <Ionicons
+        name="home"
+        size={20}
+        color={colors.tealDeep} />
     </View>
   );
 });
@@ -334,7 +376,7 @@ const LiveCard = memo(function LiveCard({ active, run }) {
         </View>
       </View> */}
       <DeliveryIllustration active={active} />
-      
+
     </View>
   );
 });
@@ -363,7 +405,12 @@ const Marquee = memo(function Marquee({ active }) {
     if (!active || !setW) return undefined;
     x.setValue(0);
     const loop = Animated.loop(
-      Animated.timing(x, { toValue: -setW, duration: setW * 30, easing: Easing.linear, useNativeDriver: true })
+      Animated.timing(x, {
+        toValue: -setW,
+        duration: setW * 70,
+        easing: Easing.linear,
+        useNativeDriver: true
+      })
     );
     loop.start();
     return () => loop.stop();
@@ -379,8 +426,8 @@ const Marquee = memo(function Marquee({ active }) {
           <ChipSet />
         </Animated.View>
       </ScrollView>
-      <LinearGradient pointerEvents="none" colors={[colors.cream, `${colors.cream}00`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.edgeFade, { left: 0 }]} />
-      <LinearGradient pointerEvents="none" colors={[`${colors.cream}00`, colors.cream]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.edgeFade, { right: 0 }]} />
+      {/* <LinearGradient pointerEvents="none" colors={[colors.cream, `${colors.cream}00`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.edgeFade, { left: 0 }]} /> */}
+      {/* <LinearGradient pointerEvents="none" colors={[`${colors.cream}00`, colors.cream]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.edgeFade, { right: 0 }]} /> */}
     </View>
   );
 });
@@ -403,10 +450,10 @@ const Toast = memo(function Toast({ event, top }) {
       Animated.spring(slide, { toValue: 1, friction: 7, tension: 80, useNativeDriver: true }),
       Animated.parallel([
         Animated.spring(tick, { toValue: 1, friction: 4, tension: 140, useNativeDriver: true }),
-        Animated.timing(ring, { toValue: 1, duration: 700, easing: EASE_OUT, useNativeDriver: true }),
+        Animated.timing(ring, { toValue: 1, duration: 900, easing: EASE_OUT, useNativeDriver: true }),
       ]),
       Animated.delay(2300),
-      Animated.timing(slide, { toValue: 0, duration: 320, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(slide, { toValue: 0, duration: 920, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
     ]);
     anim.start();
     return () => anim.stop();
@@ -506,7 +553,6 @@ export default function WelcomeScreen({ navigation }) {
   const shimmer = useLoop({ duration: 1200, active: !skeletonGone, easing: EASE });
   const arrow = useLoop({ duration: 650, active, pingPong: true, easing: EASE });
   const shine = useLoop({ duration: 1200, active, gap: 2200, easing: Easing.inOut(Easing.quad) });
-  const logoFloat = useLoop({ duration: 2200, active, pingPong: true, easing: EASE });
 
   // 1) Simulated bootstrap. Replace with your real check (token restore, fonts, config...).
   useEffect(() => {
@@ -563,10 +609,7 @@ export default function WelcomeScreen({ navigation }) {
     toggle();
   }, [toggle]);
 
-  const logoStyle = useMemo(
-    () => ({ transform: [{ translateY: logoFloat.interpolate({ inputRange: [0, 1], outputRange: [0, -5] }) }] }),
-    [logoFloat]
-  );
+
   const arrowStyle = { transform: [{ translateX: arrow.interpolate({ inputRange: [0, 1], outputRange: [0, 5] }) }] };
   const shineStyle = {
     transform: [
@@ -578,38 +621,56 @@ export default function WelcomeScreen({ navigation }) {
   return (
     <View style={styles.root}>
       <StatusBar barStyle="dark-content" backgroundColor={colors.cream} />
-      <Background active={active} />
+
 
       <ScrollView
         bounces={false}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 24, paddingHorizontal: H_PAD, paddingBottom: 12 }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          paddingTop: insets.top + 48,
+          paddingHorizontal: H_PAD,
+          paddingBottom: 12
+        }}
       >
-        {/* Brand */}
-        <Animated.View style={[styles.top, rise(enter[0])]}>
-          <View style={styles.logoWrap}>
-            <PulseRing size={78} radius={25} color={colors.orange} active={active} />
-            <PulseRing size={78} radius={25} color={colors.orange} active={active} initialDelay={1200} />
-            <Animated.View style={[styles.logoShadow, logoStyle]}>
-              <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.logo}>
-                <LinearGradient colors={['#FFFFFF55', '#FFFFFF00']} style={styles.logoGloss} />
-                <Ionicons name="fast-food" size={43} color={colors.white} />
-              </LinearGradient>
-            </Animated.View>
-          </View>
-          <Text style={styles.brand}>YUDU FOOD</Text>
-          <Text style={styles.tagline}>Good food. Great mood.</Text>
-        </Animated.View>
-
         {/* Hero */}
         <Animated.View style={[styles.hero, rise(enter[1])]}>
           <LiveCard active={active} run={ready} />
         </Animated.View>
 
+        {/* Brand - Static Logo */}
+        <View style={styles.top}>
+          <View style={styles.logoWrap}>
+            <View style={styles.logoShadow}>
+              <LinearGradient
+                colors={gradients.hero}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.logo}
+              >
+                <LinearGradient
+                  colors={['#FFFFFF55', '#FFFFFF00']}
+                  style={styles.logoGloss}
+                />
+
+                <Ionicons
+                  name="fast-food"
+                  size={43}
+                  color={colors.white}
+                />
+              </LinearGradient>
+            </View>
+          </View>
+
+          <Text style={styles.brand}>YUDU FOOD</Text>
+          <Text style={styles.tagline}>Good food. Great mood.</Text>
+        </View>
+
+
+
         {/* Heading */}
         <Animated.View style={[styles.heading, rise(enter[2])]}>
-          <Text style={styles.headingText}>Cravings? We've got you.</Text>
-          
+
           <View style={styles.underlineClip}>
             <Animated.View
               style={{ transform: [{ translateX: underline.interpolate({ inputRange: [0, 1], outputRange: [-130, 0] }) }] }}
@@ -690,8 +751,8 @@ const styles = StyleSheet.create({
     elevation: 10,
     backgroundColor: colors.orange,
   },
-  logo: { width: 78, height: 78, borderRadius: 25, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  logoGloss: { position: 'absolute', top: 0, left: 0, right: 0, height: 36 },
+  logo: { width: 88, height: 88, borderRadius: 25, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  logoGloss: { position: 'absolute', top: 0, left: 0, right: 0, height: 86 },
   brand: { color: colors.ink, fontSize: 20, fontWeight: '900', letterSpacing: 3, marginTop: 14 },
   tagline: { color: colors.muted, fontSize: 12, marginTop: 4 },
 
@@ -786,7 +847,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   deliveryCopy: { position: 'absolute', bottom: 10, left: 10, right: 10, alignItems: 'center' },
-  deliveryTitle: { color: colors.ink, fontSize: 13, fontWeight: '900' },
+  deliveryTitle: { color: colors.teal, fontSize: 13, fontWeight: '900' },
   deliverySubtitle: { color: colors.muted, fontSize: 11, marginTop: 2 },
   deliverySparkle: { position: 'absolute', left: 25, top: 25 },
 

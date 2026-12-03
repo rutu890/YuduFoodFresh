@@ -83,6 +83,20 @@ const HELP = [
     route: "HelpCenter",
   },
   {
+    id: "trackRequest",
+    icon: "time-outline",
+    title: "Track Request",
+    subtitle: "Live updates & resolutions",
+    route: "TrackRequests",
+  },
+  {
+    id: "raiseComplaint",
+    icon: "chatbox-ellipses-outline",
+    title: "Raise a Complaint",
+    subtitle: "Report missing, wrong or delayed orders",
+    route: "RaiseComplaint",
+  },
+  {
     id: "legal",
     icon: "document-text-outline",
     title: "Legal & Privacy Policy",
@@ -90,7 +104,6 @@ const HELP = [
     route: "LegalPrivacy",
   },
 ];
-
 function SectionLabel({ label }) {
   return <Text style={styles.sectionLabel}>{label}</Text>;
 }
@@ -159,7 +172,11 @@ function RowItem({ item, onPress, vegOnly, onVegToggle }) {
 
 export default function ProfileScreen({ navigation }) {
   const [vegOnly, setVegOnly] = useState(false);
-  const { cart, profile } = useShop();
+  const {
+    cart,
+    profile,
+    isGoldMember,
+  } = useShop();
   const cartCount = cart.reduce((sum, item) => sum + (item.quantity || 1), 0);
   const initials = getInitials(profile.name);
 
@@ -243,12 +260,26 @@ export default function ProfileScreen({ navigation }) {
             </TouchableOpacity>
           </View>
 
-          <View style={styles.memberBar}>
-            <Ionicons name="ribbon-outline" size={14} color={colors.mango} />
-            <Text style={styles.memberHighlight}>YUDU GOLD MEMBER</Text>
-            <View style={styles.memberDot} />
-            <Text style={styles.memberSub}>Top 5% Foodie</Text>
-          </View>
+          {isGoldMember ? (
+            <View style={styles.memberBar}>
+              <Ionicons name="ribbon-outline" size={14} color={colors.mango} />
+              <Text style={styles.memberHighlight}>YUDU GOLD MEMBER</Text>
+              <View style={styles.memberDot} />
+              <Text style={styles.memberSub}>Top 5% Foodie</Text>
+            </View>
+          ) : (
+            <TouchableOpacity
+              style={styles.memberBar}
+              activeOpacity={0.85}
+              onPress={() => navigation.navigate("YuduMembership")}
+            >
+              <Ionicons name="ribbon-outline" size={16} color={colors.mango} />
+              <Text style={styles.memberHighlight}>
+                Upgrade to YUDU GOLD MEMBERSHIP
+              </Text>
+              <Ionicons name="chevron-forward" size={16} color={colors.white} />
+            </TouchableOpacity>
+          )}
 
           <View style={styles.statsRow}>
             <View style={styles.statBox}>

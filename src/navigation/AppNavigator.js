@@ -141,7 +141,9 @@ import LanguageSecurityScreen from '../screens/LanguageSecurityScreen';
 import LegalPrivacyScreen from '../screens/LegalPrivacyScreen';
 import HelpCenterScreen from '../screens/HelpCenterScreen';
 import NotificationPreferencesScreen from '../screens/NotificationPreferencesScreen';
-
+import YuduMembershipScreen from "../screens/YuduMembershipScreen";
+import TrackRequestsScreen from "../screens/TrackRequestsScreen";
+import RaiseComplaintScreen from "../screens/RaiseComplaintScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -187,10 +189,16 @@ export default function AppNavigator() {
           component={MapLocationPickerScreen}
         />
 
-        {/* Restaurant and food screens */}
         <Stack.Screen name="Home" component={HomeScreen} />
         <Stack.Screen name="Restaurants" component={RestaurantsScreen} />
         <Stack.Screen name="Offers" component={OffersScreen} />
+
+        {/* <Stack.Screen name="Profile" component={ProfileScreen} />
+        <Stack.Screen name="EditProfile" component={EditProfileScreen} />
+        <Stack.Screen name="LanguageSecurity" component={LanguageSecurityScreen} />
+        <Stack.Screen name="LegalPrivacy" component={LegalPrivacyScreen} />
+        <Stack.Screen name="HelpCenter" component={HelpCenterScreen} />
+        <Stack.Screen name="NotificationPreferences" component={NotificationPreferencesScreen} /> */}
 
         <Stack.Screen
           name="RestaurantDetails"
@@ -208,7 +216,6 @@ export default function AppNavigator() {
         />
 
 
-        {/* Shopping and order screens */}
         <Stack.Screen name="Cart" component={CartScreen} />
         <Stack.Screen name="Checkout" component={CheckoutScreen} />
         <Stack.Screen name="OrderTracking" component={OrderTrackingScreen} />
@@ -221,6 +228,21 @@ export default function AppNavigator() {
         <Stack.Screen name="LegalPrivacy" component={LegalPrivacyScreen} />
         <Stack.Screen name="HelpCenter" component={HelpCenterScreen} />
         <Stack.Screen name="NotificationPreferences" component={NotificationPreferencesScreen} />
+
+        <Stack.Screen
+          name="YuduMembership"
+          component={YuduMembershipScreen}
+        />
+
+        <Stack.Screen
+          name="TrackRequests"
+          component={TrackRequestsScreen}
+        />
+
+        <Stack.Screen
+          name="RaiseComplaint"
+          component={RaiseComplaintScreen}
+        />
 
       </Stack.Navigator>
     </NavigationContainer>

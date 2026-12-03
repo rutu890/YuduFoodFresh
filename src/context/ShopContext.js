@@ -44,6 +44,20 @@ export function ShopProvider({ children }) {
     INITIAL_NOTIFICATION_PREFS
   );
 
+  // YUDU GOLD MEMBERSHIP
+  const [isGoldMember, setIsGoldMember] = useState(false);
+
+  const activateGoldMembership = () => {
+    setIsGoldMember(true);
+  };
+
+  // SUPPORT REQUESTS / COMPLAINTS
+  const [requests, setRequests] = useState([]);
+
+  const addRequest = (request) => {
+    setRequests((current) => [request, ...current]);
+  };
+
   const [orders, setOrders] = useState([
     {
       id: 'YD-20481',
@@ -166,7 +180,9 @@ export function ShopProvider({ children }) {
       orders,
       activeOrder,
       profile,
-     notificationPrefs,
+      notificationPrefs,
+      isGoldMember,
+      requests,
 
       addToCart,
       changeQuantity,
@@ -176,15 +192,19 @@ export function ShopProvider({ children }) {
       setActiveOrder,
       updateProfile,
       updateNotificationPrefs,
+      activateGoldMembership,
+      addRequest,
     }),
- [
-  cart,
-  favorites,
-  orders,
-  activeOrder,
-  profile,
-  notificationPrefs,
-]
+    [
+      cart,
+      favorites,
+      orders,
+      activeOrder,
+      profile,
+      notificationPrefs,
+      isGoldMember,
+      requests,
+    ]
   );
 
   return (

@@ -1,762 +1,482 @@
-import React, { useMemo, useState } from "react";
+
+import React, { useCallback, useEffect, useRef } from 'react';
 import {
   View,
   Text,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  Modal,
+  FlatList,
   StyleSheet,
-  StatusBar,
-  LayoutAnimation,
-  Platform,
-  UIManager,
-} from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import BottomTabBar from "../components/BottomTabBar";
-import { getInitials, useShop } from "../context/ShopContext";
-import { colors } from "../constants/colors";
+  Pressable,
+  Animated,
+  Easing,
+  Alert,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
-if (
-  Platform.OS === "android" &&
-  UIManager.setLayoutAnimationEnabledExperimental
-) {
-  UIManager.setLayoutAnimationEnabledExperimental(true);
-}
+import AppHeader from '../components/AppHeader';
+import PrimaryButton from '../components/PrimaryButton';
+import { useShop } from '../context/ShopContext';
+import { colors } from '../constants/colors';
+import { resolveOrderItems } from '../context/ShopContext';
 
-const TABS = ["Active", "Completed", "Cancelled"];
+const formatCurrency = (value) =>
+  `₹${Number(value || 0).toLocaleString('en-IN')}`;
 
-const STATUS_CONFIG = {
-  "On Delivery": {
-    pillBg: colors.vanilla,
-    dotColor: colors.orange,
-    textColor: colors.orangeDeep,
-    avatarBg: colors.cream,
-    avatarText: colors.orangeDeep,
-  },
-  Delivered: {
-    pillBg: "#DCFCE7",
-    dotColor: "#16A34A",
-    textColor: "#15803D",
-    avatarBg: "#E6F9EE",
-    avatarText: colors.tealDeep,
-  },
-  Cancelled: {
-    pillBg: "#FFE5E5",
-    dotColor: "#DC2626",
-    textColor: "#B43B3B",
-    avatarBg: "#FFF0F2",
-    avatarText: colors.watermelon,
-  },
+const getStatusInfo = (status = '') => {
+  const normalized = status.toLowerCase();
+
+  if (normalized.includes('deliver')) {
+    return {
+      label: 'Delivered',
+      icon: 'checkmark-circle',
+      color: colors.teal,
+      background: colors.aqua,
+    };
+  }
+
+  if (normalized.includes('cancel')) {
+    return {
+      label: 'Cancelled',
+      icon: 'close-circle',
+      color: colors.coral,
+      background: colors.cream,
+    };
+  }
+
+  if (normalized.includes('prepar')) {
+    return {
+      label: 'Preparing',
+      icon: 'restaurant',
+      color: colors.orangeDeep,
+      background: colors.vanilla,
+    };
+  }
+
+  return {
+    label: status || 'Confirmed',
+    icon: 'bicycle',
+    color: colors.orangeDeep,
+    background: colors.cream,
+  };
 };
 
-function OrderCard({ order, onTrack, onReorder, onInvoice }) {
-  const cfg = STATUS_CONFIG[order.status] || STATUS_CONFIG["On Delivery"];
-  const initials = getInitials(order.restaurant);
+function OrderCard({ order, index, onReorder, onTrack }) {
+  const entrance = useRef(new Animated.Value(0)).current;
+  const resolvedItems = resolveOrderItems(order);
+  const status = getStatusInfo(order.status);
+
+  useEffect(() => {
+    const animation = Animated.timing(entrance, {
+      toValue: 1,
+      duration: 350,
+      delay: Math.min(index * 70, 280),
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
+
+    animation.start();
+    return () => animation.stop();
+  }, [entrance, index]);
+
+  const itemSummary = resolvedItems.length
+    ? resolvedItems
+        .map((item) => `${item.quantity} × ${item.name}`)
+        .join(', ')
+    : 'Items unavailable in current menu';
 
   return (
-    <View style={styles.card}>
-      <View style={styles.cardTop}>
-        <View style={[styles.avatar, { backgroundColor: cfg.avatarBg }]}>
-          <Text style={[styles.avatarText, { color: cfg.avatarText }]}>
-            {initials}
-          </Text>
+    <Animated.View
+      style={[
+        styles.orderCard,
+        {
+          opacity: entrance,
+          transform: [
+            {
+              translateY: entrance.interpolate({
+                inputRange: [0, 1],
+                outputRange: [16, 0],
+              }),
+            },
+          ],
+        },
+      ]}
+    >
+      <View style={styles.cardHeader}>
+        <View style={styles.restaurantIcon}>
+          <Ionicons name="restaurant-outline" size={21} color={colors.orangeDeep} />
         </View>
 
-        <View style={styles.restaurantMeta}>
-          <Text style={styles.restaurantName} numberOfLines={1}>
-            {order.restaurant}
+        <View style={styles.restaurantInfo}>
+          <Text style={styles.restaurantName}>
+            {order.restaurant || 'YUDU Food'}
           </Text>
-          <Text style={styles.orderSub} numberOfLines={1}>
-            #{order.id} · {order.date}
-          </Text>
+          <Text style={styles.orderDate}>{order.date || 'Order date unavailable'}</Text>
         </View>
 
-        <View style={[styles.statusPill, { backgroundColor: cfg.pillBg }]}>
-          <View style={[styles.statusDot, { backgroundColor: cfg.dotColor }]} />
-          <Text style={[styles.statusText, { color: cfg.textColor }]}>
-            {order.status}
+        <View style={[styles.statusBadge, { backgroundColor: status.background }]}>
+          <Ionicons name={status.icon} size={13} color={status.color} />
+          <Text style={[styles.statusText, { color: status.color }]}>
+            {status.label}
           </Text>
         </View>
       </View>
 
-      <Text style={styles.itemsText} numberOfLines={2}>
-        {order.items.join(", ")}
+      <View style={styles.orderMeta}>
+        <Text style={styles.orderId}>Order #{order.id}</Text>
+        <Text style={styles.orderTotal}>{formatCurrency(order.total)}</Text>
+      </View>
+
+      <Text style={styles.itemsText} numberOfLines={3}>
+        {itemSummary}
       </Text>
 
-      <View style={styles.divider} />
+      <View style={styles.cardDivider} />
 
-      <View style={styles.cardBottom}>
-        <View>
-          <Text style={styles.totalLabel}>Total amount</Text>
-          <Text style={styles.totalValue}>₹{order.total}</Text>
-        </View>
-
-        {order.status === "On Delivery" ? (
-          <TouchableOpacity
-            style={styles.primaryActionBtn}
-            activeOpacity={0.85}
+      <View style={styles.actions}>
+        {order.status?.toLowerCase().includes('deliver') ||
+        order.status?.toLowerCase().includes('delivery') ||
+        order.status?.toLowerCase().includes('on delivery') ? (
+          <Pressable
             onPress={() => onTrack(order)}
+            style={({ pressed }) => [
+              styles.secondaryButton,
+              pressed && styles.pressed,
+            ]}
           >
-            <Ionicons name="add" size={16} color={colors.white} />
-            <Text style={styles.primaryActionText}>Track Order</Text>
-          </TouchableOpacity>
+            <Ionicons name="navigate-outline" size={17} color={colors.tealDeep} />
+            <Text style={styles.secondaryButtonText}>Track order</Text>
+          </Pressable>
         ) : (
-          <View style={styles.actionRow}>
-            {order.status === "Delivered" && (
-              <TouchableOpacity
-                style={styles.secondaryActionBtn}
-                activeOpacity={0.75}
-                onPress={() => onInvoice(order)}
-              >
-                <Text style={styles.secondaryActionText}>Invoice</Text>
-              </TouchableOpacity>
-            )}
-            <TouchableOpacity
-              style={
-                order.status === "Delivered"
-                  ? styles.primaryActionBtn
-                  : styles.secondaryActionBtn
-              }
-              activeOpacity={0.85}
-              onPress={() => onReorder(order)}
-            >
-              <Ionicons
-                name="add"
-                size={16}
-                color={
-                  order.status === "Delivered" ? colors.white : colors.orange
-                }
-              />
-              <Text
-                style={
-                  order.status === "Delivered"
-                    ? styles.primaryActionText
-                    : styles.secondaryActionText
-                }
-              >
-                Reorder
-              </Text>
-            </TouchableOpacity>
+          <View style={styles.orderAgainHint}>
+            <Ionicons name="receipt-outline" size={16} color={colors.muted} />
+            <Text style={styles.hintText}>Order details</Text>
           </View>
         )}
+
+        <Pressable
+          onPress={() => onReorder(order)}
+          style={({ pressed }) => [
+            styles.reorderButton,
+            pressed && styles.pressed,
+          ]}
+        >
+          <Ionicons name="refresh-outline" size={17} color={colors.white} />
+          <Text style={styles.reorderText}>Reorder</Text>
+        </Pressable>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
 export default function MyOrdersScreen({ navigation }) {
-  const { cart, orders, setActiveOrder } = useShop();
-  const cartCount = cart.reduce((sum, item) => sum + (item.quantity || 1), 0);
+  const { orders = [], addItemsToCart, setActiveOrder } = useShop();
+  const headerOpacity = useRef(new Animated.Value(0)).current;
 
-  const [tab, setTab] = useState("Active");
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [invoiceOrder, setInvoiceOrder] = useState(null);
+  useEffect(() => {
+    Animated.timing(headerOpacity, {
+      toValue: 1,
+      duration: 400,
+      useNativeDriver: true,
+    }).start();
+  }, [headerOpacity]);
 
-  const handleTabChange = (newTab) => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setTab(newTab);
-  };
+  const handleReorder = useCallback(
+    (order) => {
+      const result = addItemsToCart(order.items || []);
 
-  const tabCounts = useMemo(
-    () => ({
-      Active: orders.filter((o) => o.status === "On Delivery").length,
-      Completed: orders.filter((o) => o.status === "Delivered").length,
-      Cancelled: orders.filter((o) => o.status === "Cancelled").length,
-    }),
-    [orders],
+      if (!result || result.added === 0) {
+        Alert.alert(
+          'Unable to reorder',
+          'We could not match this order’s items with the current menu. Some older demo items may no longer be available.'
+        );
+        return;
+      }
+
+      const message =
+        `${result.added} item${result.added === 1 ? '' : 's'} added to your cart.` +
+        (result.skipped
+          ? ` ${result.skipped} item${result.skipped === 1 ? '' : 's'} could not be matched to the current menu.`
+          : '');
+
+      Alert.alert('Added to cart', message, [
+        { text: 'Continue shopping', style: 'cancel' },
+        {
+          text: 'Okay',
+          onPress: () => {
+            // Optional: navigate to your cart route if your navigator has one.
+            // navigation.navigate('Cart');
+          },
+        },
+      ]);
+    },
+    [addItemsToCart]
   );
 
-  const searchedOrders = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return orders;
-    return orders.filter(
-      (o) =>
-        o.restaurant.toLowerCase().includes(q) ||
-        o.id.toLowerCase().includes(q) ||
-        o.items.some((i) => i.toLowerCase().includes(q)),
-    );
-  }, [orders, searchQuery]);
-
-  const filtered = useMemo(
-    () =>
-      searchedOrders.filter((o) =>
-        tab === "Active"
-          ? o.status === "On Delivery"
-          : tab === "Completed"
-            ? o.status === "Delivered"
-            : o.status === "Cancelled",
-      ),
-    [searchedOrders, tab],
+  const handleTrack = useCallback(
+    (order) => {
+      setActiveOrder(order);
+      navigation.navigate('OrderTracking');
+    },
+    [navigation, setActiveOrder]
   );
 
-  const historyOrders = useMemo(
-    () => searchedOrders.filter((o) => o.status !== "On Delivery"),
-    [searchedOrders],
+  const renderOrder = ({ item, index }) => (
+    <OrderCard
+      order={item}
+      index={index}
+      onReorder={handleReorder}
+      onTrack={handleTrack}
+    />
   );
-
-  const handleTrack = (order) => {
-    setActiveOrder(order);
-    // navigation.navigate("OrderTracking");
-  };
-
-  const handleReorder = () => {
-    navigation.navigate("Restaurants");
-  };
 
   return (
-    <View style={styles.root}>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.white} />
-
-      {/* Top Bar */}
-      <View style={styles.topBar}>
-        <TouchableOpacity
-          style={styles.backBtn}
-          onPress={() => navigation.goBack()}
-          activeOpacity={0.75}
-        >
-          <Ionicons name="arrow-back" size={20} color={colors.ink} />
-        </TouchableOpacity>
-
-        <View style={styles.topBarCopy}>
-          <Text style={styles.pageTitle}>My Orders</Text>
-        </View>
-
-        <TouchableOpacity
-          style={styles.searchToggleBtn}
-          activeOpacity={0.75}
-          onPress={() => {
-            setSearchOpen((prev) => !prev);
-            if (searchOpen) setSearchQuery("");
-          }}
-        >
-          <Ionicons
-            name={searchOpen ? "close" : "search-outline"}
-            size={20}
-            color={colors.orange}
-          />
-        </TouchableOpacity>
-      </View>
-
-      {searchOpen && (
-        <View style={styles.searchWrap}>
-          <Ionicons name="search-outline" size={17} color={colors.muted} />
-          <TextInput
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholder="Search by restaurant, dish or order ID..."
-            placeholderTextColor={colors.muted}
-            style={styles.searchInput}
-            autoFocus
-          />
-          {!!searchQuery && (
-            <TouchableOpacity onPress={() => setSearchQuery("")}>
-              <Ionicons name="close-circle" size={17} color={colors.muted} />
-            </TouchableOpacity>
-          )}
-        </View>
-      )}
-
-      {/* Segmented Tabs */}
-      <View style={styles.tabs}>
-        {TABS.map((t) => {
-          const active = tab === t;
-          return (
-            <TouchableOpacity
-              key={t}
-              onPress={() => handleTabChange(t)}
-              activeOpacity={0.8}
-              style={[styles.tab, active && styles.tabActive]}
-            >
-              <Text style={[styles.tabText, active && styles.tabTextActive]}>
-                {t}
-              </Text>
-              <Text style={[styles.tabCount, active && styles.tabCountActive]}>
-                {tabCounts[t]}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {filtered.map((order) => (
-          <OrderCard
-            key={order.id}
-            order={order}
-            onTrack={handleTrack}
-            onReorder={handleReorder}
-            onInvoice={setInvoiceOrder}
-          />
-        ))}
-
-        {!filtered.length && (
-          <View style={styles.emptyCard}>
-            <Ionicons name="receipt-outline" size={40} color={colors.teal} />
-            <Text style={styles.emptyTitle}>
-              No {tab.toLowerCase()} orders found
-            </Text>
-            <Text style={styles.emptySub}>
-              {searchQuery
-                ? "Try searching with a different keyword."
-                : "Your orders in this section will appear here."}
-            </Text>
-          </View>
-        )}
-
-        {tab === "Active" && historyOrders.length > 0 && (
-          <>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Order History</Text>
-              <TouchableOpacity
-                activeOpacity={0.75}
-                onPress={() => handleTabChange("Completed")}
-              >
-                <Text style={styles.seeAllText}>See all</Text>
-              </TouchableOpacity>
-            </View>
-
-            {historyOrders.map((order) => (
-              <OrderCard
-                key={order.id}
-                order={order}
-                onTrack={handleTrack}
-                onReorder={handleReorder}
-                onInvoice={setInvoiceOrder}
-              />
-            ))}
-          </>
-        )}
-      </ScrollView>
-
-      {/* Invoice Modal */}
-      <Modal
-        visible={!!invoiceOrder}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setInvoiceOrder(null)}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Order Invoice</Text>
-              <TouchableOpacity
-                onPress={() => setInvoiceOrder(null)}
-                style={styles.modalCloseBtn}
-              >
-                <Ionicons name="close" size={18} color={colors.ink} />
-              </TouchableOpacity>
-            </View>
-
-            {invoiceOrder && (
-              <>
-                <Text style={styles.invoiceMeta}>
-                  {invoiceOrder.restaurant} · #{invoiceOrder.id}
-                </Text>
-                <Text style={styles.invoiceDate}>{invoiceOrder.date}</Text>
-
-                <View style={styles.invoiceDivider} />
-
-                {invoiceOrder.items.map((item, idx) => (
-                  <View key={`${item}-${idx}`} style={styles.invoiceRow}>
-                    <Text style={styles.invoiceItemText}>{item}</Text>
-                  </View>
-                ))}
-
-                <View style={styles.invoiceDivider} />
-
-                <View style={styles.invoiceTotalRow}>
-                  <Text style={styles.invoiceTotalLabel}>Total Paid</Text>
-                  <Text style={styles.invoiceTotalValue}>
-                    ₹{invoiceOrder.total}
-                  </Text>
-                </View>
-
-                <TouchableOpacity
-                  style={styles.modalDoneBtn}
-                  activeOpacity={0.85}
-                  onPress={() => setInvoiceOrder(null)}
-                >
-                  <Text style={styles.modalDoneText}>Close</Text>
-                </TouchableOpacity>
-              </>
-            )}
-          </View>
-        </View>
-      </Modal>
-
-      <BottomTabBar
+    <View style={styles.screen}>
+      <AppHeader
+        title="My Orders"
+        subtitle="Your delicious moments, all in one place"
         navigation={navigation}
-        active="Profile"
-        cartCount={cartCount}
+      />
+
+      <Animated.View style={[styles.intro, { opacity: headerOpacity }]}>
+        <View style={styles.introIcon}>
+          <Ionicons name="receipt" size={22} color={colors.orangeDeep} />
+        </View>
+        <View style={styles.introCopy}>
+          <Text style={styles.introTitle}>Order history</Text>
+          <Text style={styles.introSubtitle}>
+            {orders.length} {orders.length === 1 ? 'order' : 'orders'} placed
+          </Text>
+        </View>
+      </Animated.View>
+
+      <FlatList
+        data={orders}
+        keyExtractor={(item, index) => String(item.id || index)}
+        renderItem={renderOrder}
+        contentContainerStyle={[
+          styles.listContent,
+          !orders.length && styles.emptyListContent,
+        ]}
+        showsVerticalScrollIndicator={false}
+        initialNumToRender={5}
+        windowSize={7}
+        removeClippedSubviews
+        ListEmptyComponent={
+          <View style={styles.emptyState}>
+            <View style={styles.emptyIcon}>
+              <Ionicons name="fast-food-outline" size={42} color={colors.orange} />
+            </View>
+            <Text style={styles.emptyTitle}>No orders yet</Text>
+            <Text style={styles.emptyText}>
+              Your delicious discoveries will show up here after your first order.
+            </Text>
+            <PrimaryButton
+              title="Explore restaurants"
+              onPress={() => navigation.navigate('Home')}
+              style={styles.emptyButton}
+            />
+          </View>
+        }
       />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
+  screen: {
     flex: 1,
-    backgroundColor: colors.soft,
-  },
-
-  topBar: {
-    backgroundColor: colors.white,
-    paddingTop: 46,
-    paddingBottom: 14,
-    paddingHorizontal: 18,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.soft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  topBarCopy: {
-    flex: 1,
-  },
-  pageTitle: {
-    fontSize: 20,
-    fontWeight: "900",
-    color: colors.ink,
-  },
-  pageSubtitle: {
-    fontSize: 11,
-    color: colors.muted,
-    marginTop: 2,
-  },
-  searchToggleBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
     backgroundColor: colors.cream,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: "center",
-    justifyContent: "center",
+    paddingTop: 42,
   },
-
-  searchWrap: {
+  intro: {
+    flexDirection: 'row',
+    alignItems: 'center',
     marginHorizontal: 16,
-    marginTop: 12,
-    backgroundColor: colors.white,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 12,
-    height: 44,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 13,
-    color: colors.ink,
-  },
-
-  tabs: {
-    flexDirection: "row",
-    marginHorizontal: 16,
-    marginTop: 14,
-    backgroundColor: colors.white,
-    borderRadius: 22,
-    padding: 4,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 18,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 5,
-  },
-  tabActive: {
-    backgroundColor: colors.orange,
-  },
-  tabText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: colors.muted,
-  },
-  tabTextActive: {
-    color: colors.white,
-    fontWeight: "800",
-  },
-  tabCount: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: colors.muted,
-  },
-  tabCountActive: {
-    color: colors.cream,
-  },
-
-  scrollContent: {
-    padding: 16,
-    paddingBottom: 28,
-    gap: 12,
-  },
-
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: 6,
-    paddingHorizontal: 2,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: "900",
-    color: colors.ink,
-  },
-  seeAllText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: colors.orange,
-  },
-
-  card: {
-    backgroundColor: colors.white,
-    borderRadius: 18,
+    marginTop: 8,
+    marginBottom: 12,
     padding: 14,
+    borderRadius: 18,
+    backgroundColor: colors.white,
+  },
+  introIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: colors.vanilla,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  introCopy: {
+    marginLeft: 12,
+  },
+  introTitle: {
+    color: colors.ink,
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  introSubtitle: {
+    color: colors.muted,
+    fontSize: 11,
+    marginTop: 4,
+  },
+  listContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 30,
+  },
+  orderCard: {
+    backgroundColor: colors.white,
+    borderRadius: 20,
+    padding: 15,
+    marginBottom: 13,
     borderWidth: 1,
     borderColor: colors.border,
-    elevation: 1,
-    shadowColor: colors.ink,
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
   },
-  cardTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 11,
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
-  avatar: {
+  restaurantIcon: {
     width: 42,
     height: 42,
-    borderRadius: 21,
-    alignItems: "center",
-    justifyContent: "center",
+    borderRadius: 14,
+    backgroundColor: colors.cream,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  avatarText: {
-    fontSize: 13,
-    fontWeight: "900",
-  },
-  restaurantMeta: {
+  restaurantInfo: {
     flex: 1,
+    marginLeft: 10,
   },
   restaurantName: {
-    fontSize: 14,
-    fontWeight: "800",
     color: colors.ink,
+    fontSize: 14,
+    fontWeight: '900',
   },
-  orderSub: {
-    fontSize: 11,
+  orderDate: {
     color: colors.muted,
-    marginTop: 2,
+    fontSize: 10,
+    marginTop: 4,
   },
-  statusPill: {
-    flexDirection: "row",
-    alignItems: "center",
+  statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 7,
     borderRadius: 12,
-  },
-  statusDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
   },
   statusText: {
     fontSize: 10,
-    fontWeight: "800",
+    fontWeight: '800',
   },
-
-  itemsText: {
-    fontSize: 12,
+  orderMeta: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 16,
+  },
+  orderId: {
     color: colors.muted,
-    marginTop: 12,
-    lineHeight: 17,
+    fontSize: 11,
+    fontWeight: '700',
   },
-  divider: {
+  orderTotal: {
+    color: colors.ink,
+    fontSize: 16,
+    fontWeight: '900',
+  },
+  itemsText: {
+    color: colors.muted,
+    fontSize: 12,
+    lineHeight: 19,
+    marginTop: 9,
+  },
+  cardDivider: {
     height: 1,
     backgroundColor: colors.border,
-    marginVertical: 12,
+    marginVertical: 14,
   },
-  cardBottom: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 10,
   },
-  totalLabel: {
-    fontSize: 11,
-    color: colors.muted,
+  secondaryButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    backgroundColor: colors.cream,
   },
-  totalValue: {
-    fontSize: 16,
-    fontWeight: "900",
-    color: colors.ink,
-    marginTop: 2,
+  secondaryButtonText: {
+    color: colors.tealDeep,
+    fontSize: 12,
+    fontWeight: '800',
   },
-
-  actionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  primaryActionBtn: {
+  reorderButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    paddingVertical: 11,
+    paddingHorizontal: 16,
+    borderRadius: 13,
     backgroundColor: colors.orange,
-    borderRadius: 20,
-    paddingHorizontal: 15,
-    paddingVertical: 9,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    elevation: 2,
-    shadowColor: colors.orangeDeep,
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
+    minWidth: 112,
   },
-  primaryActionText: {
+  reorderText: {
     color: colors.white,
     fontSize: 12,
-    fontWeight: "800",
+    fontWeight: '900',
   },
-  secondaryActionBtn: {
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
+  pressed: {
+    opacity: 0.82,
+    transform: [{ scale: 0.98 }],
   },
-  secondaryActionText: {
-    color: colors.orange,
-    fontSize: 12,
-    fontWeight: "800",
+  orderAgainHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 10,
   },
-
-  emptyCard: {
-    backgroundColor: colors.white,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 28,
-    alignItems: "center",
-    gap: 8,
+  hintText: {
+    color: colors.muted,
+    fontSize: 11,
+  },
+  emptyListContent: {
+    flexGrow: 1,
+  },
+  emptyState: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 30,
+    paddingBottom: 50,
+  },
+  emptyIcon: {
+    width: 90,
+    height: 90,
+    borderRadius: 30,
+    backgroundColor: colors.vanilla,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   emptyTitle: {
-    fontSize: 14,
-    fontWeight: "800",
     color: colors.ink,
+    fontSize: 20,
+    fontWeight: '900',
+    marginTop: 20,
   },
-  emptySub: {
-    fontSize: 12,
+  emptyText: {
     color: colors.muted,
-    textAlign: "center",
-  },
-
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.45)",
-    justifyContent: "center",
-    paddingHorizontal: 22,
-  },
-  modalCard: {
-    backgroundColor: colors.white,
-    borderRadius: 20,
-    padding: 20,
-  },
-  modalHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 8,
-  },
-  modalTitle: {
-    fontSize: 17,
-    fontWeight: "900",
-    color: colors.ink,
-  },
-  modalCloseBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: colors.soft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  invoiceMeta: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: colors.ink,
-  },
-  invoiceDate: {
-    fontSize: 11,
-    color: colors.muted,
-    marginTop: 2,
-  },
-  invoiceDivider: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginVertical: 12,
-  },
-  invoiceRow: {
-    paddingVertical: 4,
-  },
-  invoiceItemText: {
     fontSize: 13,
-    color: colors.ink,
-    fontWeight: "600",
+    lineHeight: 20,
+    textAlign: 'center',
+    marginTop: 9,
   },
-  invoiceTotalRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  invoiceTotalLabel: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.muted,
-  },
-  invoiceTotalValue: {
-    fontSize: 17,
-    fontWeight: "900",
-    color: colors.ink,
-  },
-  modalDoneBtn: {
-    marginTop: 18,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: colors.orange,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  modalDoneText: {
-    color: colors.white,
-    fontSize: 13,
-    fontWeight: "800",
+  emptyButton: {
+    marginTop: 22,
   },
 });

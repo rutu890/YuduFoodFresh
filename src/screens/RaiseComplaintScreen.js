@@ -1,37 +1,534 @@
-import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, TextInput, StyleSheet, Alert } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../constants/colors';
-import { useShop } from '../context/ShopContext';
-import BottomTabBar from '../components/BottomTabBar';
-const categories = ['Missing Items', 'Wrong Items', 'Food Quality', 'Delivery Delay', 'Not Delivered', 'Other Issue'];
-export default function RaiseComplaintScreen({ navigation }) {
-    const { orders = [], addRequest } = useShop();
-    const order =
-        orders.find((item) =>
-['On Delivery', 'Preparing', 'Confirmed', 'Out for Delivery'].includes(item.status)
-            ) ||
-        orders[0] ||
-        {
-            id: 'YD-89241',
-            restaurant: 'The Italian Corner',
-            items: ['Pizza'],
-        };
-    const [category, setCategory] = useState(categories[0]); const [title, setTitle] = useState('Missing items from delivery'); const [description, setDescription] = useState(''); const submit = () => {
-        if (!title.trim()) {
-            return Alert.alert(
-                'Complaint title required',
-                'Please enter a short title for your complaint.'
-            );
-        }
 
-        if (!description.trim()) {
-            return Alert.alert(
-                'Describe your issue',
-                'Please enter details before submitting.'
-            );
-        }
-        const req = { id: 'CMP-' + Date.now().toString().slice(-6), title, restaurant: order.restaurant, order: order.id, status: 'In Progress', category, description, date: 'Just now', timeline: [['Complaint Submitted', 'Your complaint was received', 'Just now'], ['Under Review', 'A YUDU agent will review your report', 'Pending']] }; addRequest(req); Alert.alert('Complaint submitted', 'Your request has been logged.', [{ text: 'Track Request', onPress: () => navigation.replace('TrackRequests') }]);
-    }; return <View style={s.root}><View style={s.header}><TouchableOpacity onPress={() => navigation.goBack()}><Ionicons name="arrow-back" size={20} /></TouchableOpacity><Text style={s.head}>Raise a Complaint</Text><Text style={s.save} onPress={() => Alert.alert('Draft', 'Your form remains on this screen.')}>Save Draft</Text></View><ScrollView contentContainerStyle={s.pad}><View style={s.intro}><Ionicons name="shield-checkmark" color="#6A2BC1" size={20} /><View style={{ flex: 1 }}><Text style={s.bold}>We're here to make it right</Text><Text style={s.meta}>Our care team reviews reports and aims to resolve them within 2 hours.</Text></View></View><Text style={s.section}>1. Related Order · Active Selection</Text><View style={s.order}><Text style={s.bold}>{order.restaurant || 'YUDU Food'}</Text><Text style={s.meta}>#{order.id} · {order.items?.length || 1} item(s)</Text></View><Text style={s.section}>2. Select Category *</Text><View style={s.categories}>{categories.map(c => <TouchableOpacity key={c} onPress={() => setCategory(c)} style={[s.category, category === c && s.selected]}><Text style={[s.catText, category === c && s.purple]}>{c}</Text></TouchableOpacity>)}</View><Text style={s.section}>3. Complaint Title *</Text><TextInput value={title} onChangeText={setTitle} style={s.input} placeholder="Short title" /><Text style={s.section}>4. Describe Your Issue *</Text><TextInput value={description} onChangeText={setDescription} style={[s.input, s.multiline]} multiline maxLength={500} textAlignVertical="top" placeholder="Tell us what happened..." /><Text style={s.count}>{description.length}/500</Text><Text style={s.section}>5. Supporting Photos</Text><Text style={s.meta}>Optional · Photo attachment UI can be connected to Expo Image Picker next.</Text><TouchableOpacity style={s.submit} onPress={submit}><Ionicons name="paper-plane-outline" color="#fff" /><Text style={s.submitText}>Submit Complaint</Text></TouchableOpacity></ScrollView><BottomTabBar navigation={navigation} active="Profile" cartCount={0} /></View>
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  ScrollView,
+  TouchableOpacity,
+  StyleSheet,
+  StatusBar,
+  Animated,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors, gradients } from '../constants/colors';
+import BottomTabBar from '../components/BottomTabBar';
+import { useShop } from '../context/ShopContext';
+
+const CATEGORIES = [
+  'Missing item',
+  'Wrong item',
+  'Delayed delivery',
+  'Payment issue',
+  'Food quality',
+  'Other',
+];
+
+const demoOrders = [
+  { id: 'ORD-1042', restaurant: 'The Food Studio', total: 349 },
+  { id: 'ORD-1038', restaurant: 'Pizza Avenue', total: 529 },
+];
+
+function FieldLabel({ children, required }) {
+  return (
+    <Text style={styles.label}>
+      {children}
+      {required ? <Text style={styles.required}> *</Text> : null}
+    </Text>
+  );
 }
-const s = StyleSheet.create({ root: { flex: 1, backgroundColor: '#F4F0F7' }, header: { paddingTop: 48, paddingHorizontal: 15, paddingBottom: 13, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', gap: 12 }, head: { fontSize: 17, fontWeight: '900', color: colors.ink, flex: 1 }, save: { fontSize: 10, color: '#6A2BC1', fontWeight: '800' }, pad: { padding: 14 }, intro: { flexDirection: 'row', gap: 10, backgroundColor: '#EEE4FF', padding: 13, borderRadius: 12 }, bold: { fontSize: 12, fontWeight: '900', color: colors.ink }, meta: { fontSize: 10, color: colors.muted, lineHeight: 15, marginTop: 3 }, section: { fontSize: 12, fontWeight: '900', color: colors.ink, marginTop: 17, marginBottom: 9 }, order: { padding: 13, backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: '#E8DDF1' }, categories: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 }, category: { width: '48%', padding: 11, backgroundColor: '#fff', borderRadius: 10, borderWidth: 1, borderColor: '#E9E0EF' }, selected: { backgroundColor: '#EEE4FF', borderColor: '#B895E4' }, catText: { fontSize: 10, fontWeight: '700', color: colors.ink }, purple: { color: '#6A2BC1', fontWeight: '900' }, input: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#E8DFEF', borderRadius: 11, padding: 12, fontSize: 12, color: colors.ink }, multiline: { height: 125 }, count: { fontSize: 9, color: colors.muted, textAlign: 'right', marginTop: 3 }, submit: { marginTop: 20, backgroundColor: '#6A2BC1', padding: 15, borderRadius: 12, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 8 }, submitText: { fontSize: 12, fontWeight: '900', color: '#fff' } });
+
+function ErrorText({ message }) {
+  if (!message) return null;
+  return <Text style={styles.errorText}>{message}</Text>;
+}
+
+export default function RaiseComplaintScreen({ navigation }) {
+  const shop = useShop();
+  const orders = shop.orders?.length ? shop.orders : demoOrders;
+
+  const [orderId, setOrderId] = useState(String(orders[0]?.id ?? ''));
+  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
+
+  const buttonScale = useRef(new Animated.Value(1)).current;
+  const introOpacity = useRef(new Animated.Value(0)).current;
+  const introTranslate = useRef(new Animated.Value(12)).current;
+
+  React.useEffect(() => {
+    Animated.parallel([
+      Animated.timing(introOpacity, {
+        toValue: 1,
+        duration: 420,
+        useNativeDriver: true,
+      }),
+      Animated.spring(introTranslate, {
+        toValue: 0,
+        useNativeDriver: true,
+        speed: 16,
+        bounciness: 3,
+      }),
+    ]).start();
+  }, [introOpacity, introTranslate]);
+
+  const selectedOrder = useMemo(
+    () => orders.find((item) => String(item.id) === orderId) || orders[0],
+    [orders, orderId]
+  );
+
+  const validate = () => {
+    const next = {};
+    const cleanTitle = title.trim();
+    const cleanDescription = description.trim();
+
+    if (!orderId) next.order = 'Please select an order.';
+    if (cleanTitle.length < 5) {
+      next.title = 'Enter at least 5 characters.';
+    } else if (cleanTitle.length > 100) {
+      next.title = 'Keep the title under 100 characters.';
+    }
+
+    if (cleanDescription.length < 10) {
+      next.description = 'Please explain the issue in at least 10 characters.';
+    } else if (cleanDescription.length > 500) {
+      next.description = 'Description cannot exceed 500 characters.';
+    }
+
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
+  const submitComplaint = () => {
+    if (submitting || !validate()) return;
+
+    setSubmitting(true);
+
+    const now = new Date();
+    const request = {
+      id: `YUDU-${now.getTime().toString().slice(-7)}`,
+      orderId: selectedOrder?.id ?? orderId,
+      order: selectedOrder?.id ?? orderId,
+      restaurant: selectedOrder?.restaurant ?? 'Selected order',
+      category,
+      title: title.trim(),
+      description: description.trim(),
+      status: 'In Progress',
+      date: now.toISOString(),
+      createdAt: now.toISOString(),
+      timeline: [
+        {
+          title: 'Complaint submitted',
+          description: 'Your complaint has been received.',
+          date: now.toISOString(),
+          completed: true,
+        },
+        {
+          title: 'Support review',
+          description: 'Our support team will review the details.',
+          completed: false,
+        },
+        {
+          title: 'Resolution',
+          description: 'We will update you when the issue is resolved.',
+          completed: false,
+        },
+      ],
+    };
+
+    try {
+      if (typeof shop.addRequest !== 'function') {
+        throw new Error('addRequest is not available in ShopContext');
+      }
+
+      shop.addRequest(request);
+
+      Animated.sequence([
+        Animated.spring(buttonScale, {
+          toValue: 0.96,
+          useNativeDriver: true,
+        }),
+        Animated.spring(buttonScale, {
+          toValue: 1,
+          useNativeDriver: true,
+        }),
+      ]).start();
+
+      Alert.alert(
+        'Complaint submitted',
+        `Your reference number is ${request.id}. You can track its progress.`,
+        [
+          {
+            text: 'Track request',
+            onPress: () =>
+              navigation.replace('TrackRequests', { requestId: request.id }),
+          },
+        ],
+        { cancelable: false }
+      );
+    } catch (error) {
+      Alert.alert(
+        'Unable to submit',
+        'Please check your ShopContext integration and try again.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const renderOrderOption = (order) => {
+    const active = String(order.id) === orderId;
+
+    return (
+      <TouchableOpacity
+        key={String(order.id)}
+        activeOpacity={0.8}
+        onPress={() => {
+          setOrderId(String(order.id));
+          setErrors((prev) => ({ ...prev, order: undefined }));
+        }}
+        style={[styles.orderOption, active && styles.orderOptionActive]}
+      >
+        <View style={[styles.radio, active && styles.radioActive]}>
+          {active ? <View style={styles.radioInner} /> : null}
+        </View>
+        <View style={styles.orderText}>
+          <Text style={styles.orderName}>{order.restaurant || 'Order'}</Text>
+          <Text style={styles.orderMeta}>
+            {order.id} {order.total ? `· ₹${order.total}` : ''}
+          </Text>
+        </View>
+        <Ionicons
+          name="receipt-outline"
+          size={19}
+          color={active ? colors.orange : colors.muted}
+        />
+      </TouchableOpacity>
+    );
+  };
+
+  return (
+    <View style={styles.screen}>
+      <StatusBar barStyle="dark-content" backgroundColor={colors.cream} />
+
+      <View style={styles.header}>
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={styles.backButton}
+          accessibilityLabel="Go back"
+        >
+          <Ionicons name="chevron-back" size={22} color={colors.ink} />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Raise a complaint</Text>
+        <View style={styles.headerSpacer} />
+      </View>
+
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <Animated.View
+            style={{
+              opacity: introOpacity,
+              transform: [{ translateY: introTranslate }],
+            }}
+          >
+            <LinearGradient
+              colors={gradients.warm}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.hero}
+            >
+              <View style={styles.heroIcon}>
+                <Ionicons
+                  name="chatbox-ellipses-outline"
+                  size={25}
+                  color={colors.white}
+                />
+              </View>
+              <Text style={styles.heroTitle}>We’re here to help</Text>
+              <Text style={styles.heroDescription}>
+                Tell us what went wrong. Our support team will look into it.
+              </Text>
+            </LinearGradient>
+
+            <View style={styles.formCard}>
+              <FieldLabel required>Choose order</FieldLabel>
+              {orders.map(renderOrderOption)}
+              <ErrorText message={errors.order} />
+
+              <FieldLabel required>Issue category</FieldLabel>
+              <View style={styles.categoryWrap}>
+                {CATEGORIES.map((item) => {
+                  const active = category === item;
+                  return (
+                    <TouchableOpacity
+                      key={item}
+                      onPress={() => setCategory(item)}
+                      activeOpacity={0.8}
+                      style={[
+                        styles.categoryChip,
+                        active && styles.categoryChipActive,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.categoryText,
+                          active && styles.categoryTextActive,
+                        ]}
+                      >
+                        {item}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              <FieldLabel required>Complaint title</FieldLabel>
+              <TextInput
+                value={title}
+                onChangeText={(value) => {
+                  setTitle(value);
+                  if (errors.title) setErrors((p) => ({ ...p, title: undefined }));
+                }}
+                placeholder="Example: Item missing from my order"
+                placeholderTextColor={colors.muted}
+                maxLength={100}
+                style={[styles.input, errors.title && styles.inputError]}
+                returnKeyType="next"
+              />
+              <View style={styles.helperRow}>
+                <ErrorText message={errors.title} />
+                <Text style={styles.counter}>{title.length}/100</Text>
+              </View>
+
+              <FieldLabel required>Description</FieldLabel>
+              <TextInput
+                value={description}
+                onChangeText={(value) => {
+                  setDescription(value);
+                  if (errors.description) {
+                    setErrors((p) => ({ ...p, description: undefined }));
+                  }
+                }}
+                placeholder="Share the details so we can resolve this faster..."
+                placeholderTextColor={colors.muted}
+                maxLength={500}
+                multiline
+                textAlignVertical="top"
+                style={[
+                  styles.input,
+                  styles.descriptionInput,
+                  errors.description && styles.inputError,
+                ]}
+              />
+              <View style={styles.helperRow}>
+                <ErrorText message={errors.description} />
+                <Text style={styles.counter}>{description.length}/500</Text>
+              </View>
+
+              <Animated.View style={{ transform: [{ scale: buttonScale }] }}>
+                <TouchableOpacity
+                  onPress={submitComplaint}
+                  activeOpacity={0.85}
+                  disabled={submitting}
+                >
+                  <LinearGradient
+                    colors={gradients.warm}
+                    style={[styles.submitButton, submitting && styles.disabled]}
+                  >
+                    <Text style={styles.submitText}>
+                      {submitting ? 'Submitting…' : 'Submit complaint'}
+                    </Text>
+                    <Ionicons
+                      name="arrow-forward"
+                      size={18}
+                      color={colors.white}
+                    />
+                  </LinearGradient>
+                </TouchableOpacity>
+              </Animated.View>
+
+              <View style={styles.privacyNote}>
+                <Ionicons
+                  name="shield-checkmark-outline"
+                  size={16}
+                  color={colors.teal}
+                />
+                <Text style={styles.privacyText}>
+                  Your complaint details are used to help resolve your issue.
+                </Text>
+              </View>
+            </View>
+          </Animated.View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+
+      <BottomTabBar navigation={navigation} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.cream },
+  flex: { flex: 1 },
+  header: {
+    paddingHorizontal: 18,
+    paddingTop: 12,
+    paddingBottom: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  backButton: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    flex: 1,
+    textAlign: 'center',
+    color: colors.ink,
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  headerSpacer: { width: 42 },
+  content: { paddingHorizontal: 16, paddingBottom: 28 },
+  hero: {
+    padding: 22,
+    borderRadius: 24,
+    marginBottom: 18,
+  },
+  heroIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  heroTitle: { color: colors.white, fontSize: 22, fontWeight: '900' },
+  heroDescription: {
+    color: colors.white,
+    opacity: 0.92,
+    marginTop: 6,
+    lineHeight: 20,
+  },
+  formCard: {
+    backgroundColor: colors.white,
+    borderRadius: 22,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  label: {
+    color: colors.ink,
+    fontWeight: '800',
+    fontSize: 14,
+    marginTop: 18,
+    marginBottom: 9,
+  },
+  required: { color: colors.orange },
+  orderOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 13,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: 8,
+  },
+  orderOptionActive: {
+    borderColor: colors.orange,
+    backgroundColor: colors.vanilla,
+  },
+  radio: {
+    width: 19,
+    height: 19,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: colors.muted,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 11,
+  },
+  radioActive: { borderColor: colors.orange },
+  radioInner: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: colors.orange,
+  },
+  orderText: { flex: 1 },
+  orderName: { color: colors.ink, fontWeight: '700' },
+  orderMeta: { color: colors.muted, fontSize: 12, marginTop: 3 },
+  categoryWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  categoryChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 18,
+    backgroundColor: colors.soft,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  categoryChipActive: {
+    backgroundColor: colors.vanilla,
+    borderColor: colors.orange,
+  },
+  categoryText: { color: colors.muted, fontSize: 12, fontWeight: '700' },
+  categoryTextActive: { color: colors.orangeDeep },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    color: colors.ink,
+    fontSize: 14,
+    backgroundColor: colors.white,
+  },
+  inputError: { borderColor: colors.coral },
+  descriptionInput: { minHeight: 130 },
+  helperRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    minHeight: 20,
+    marginTop: 5,
+  },
+  errorText: { color: colors.coral, fontSize: 12, flex: 1 },
+  counter: { color: colors.muted, fontSize: 11, marginLeft: 8 },
+  submitButton: {
+    marginTop: 22,
+    borderRadius: 16,
+    paddingVertical: 16,
+    paddingHorizontal: 18,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 10,
+  },
+  disabled: { opacity: 0.65 },
+  submitText: { color: colors.white, fontSize: 15, fontWeight: '900' },
+  privacyNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 16,
+  },
+  privacyText: { color: colors.muted, fontSize: 11, flex: 1, lineHeight: 16 },
+});

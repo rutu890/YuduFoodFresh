@@ -11,19 +11,21 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
-
+import { useShop } from '../context/ShopContext';
 import { colors } from '../constants/colors';
 import BottomTabBar from '../components/BottomTabBar';
 import NotificationCard from '../components/notifications/NotificationCard';
 
-import {
-  initialNotifications,
-  notificationCategories,
-} from '../data/notificationsData';
-
+import { notificationCategories } from '../data/notificationsData';
+// const [notifications, setNotifications] = useState([]);
+// const [notifications, setNotifications] = useState(initialNotifications);
 export default function NotificationsScreen({ navigation }) {
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [notifications, setNotifications] = useState(initialNotifications);
+  const {
+    notifications,
+    setNotifications,
+  } = useShop();
+  // const [notifications, setNotifications] = useState(initialNotifications);
   const [showSuccess, setShowSuccess] = useState(false);
 
   const screenOpacity = useRef(new Animated.Value(0)).current;
@@ -68,12 +70,23 @@ export default function NotificationsScreen({ navigation }) {
   }, [notifications, selectedCategory]);
 
   const todayNotifications = useMemo(
-    () => filteredNotifications.filter((item) => item.group === 'Today'),
+    () => filteredNotifications.filter((item) => {
+      if (item.group === 'Today') return true;
+      if (item.group === 'Yesterday') return false;
+      const date = new Date(item.createdAt || item.date);
+      return !Number.isNaN(date.getTime()) && date.toDateString() === new Date().toDateString();
+    }),
     [filteredNotifications]
   );
 
   const yesterdayNotifications = useMemo(
-    () => filteredNotifications.filter((item) => item.group === 'Yesterday'),
+    () => filteredNotifications.filter((item) => {
+      if (item.group === 'Yesterday') return true;
+      if (item.group === 'Today') return false;
+      const date = new Date(item.createdAt || item.date);
+      const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+      return !Number.isNaN(date.getTime()) && date.toDateString() === yesterday.toDateString();
+    }),
     [filteredNotifications]
   );
 
@@ -121,7 +134,6 @@ export default function NotificationsScreen({ navigation }) {
 
 
   const handleNotificationPress = (notification) => {
-    // Mark notification as read
     setNotifications((previous) =>
       previous.map((item) =>
         item.id === notification.id
@@ -129,45 +141,13 @@ export default function NotificationsScreen({ navigation }) {
           : item
       )
     );
-
-    // Orders and delivery
-    if (
-      notification.category === 'Orders' ||
-      notification.category === 'Delivery'
-    ) {
-      navigation.navigate('OrderUpdateDetails', { notification });
-      return;
-    }
-
-    // Payments
-    if (notification.category === 'Payments') {
-      navigation.navigate('PaymentNotificationDetails', {
-        notification,
-      });
-      return;
-    }
-
-    // Offers
-    if (notification.category === 'Offers') {
-      navigation.navigate('Offers', {
-        couponCode: notification.couponCode,
-      });
-      return;
-    }
   };
 
 
 
   const markAllAsRead = () => {
-    if (unreadCount === 0) return;
-
-    setNotifications((previous) =>
-      previous.map((item) => ({
-        ...item,
-        unread: false,
-      }))
-    );
-
+    if (!unreadCount) return;
+    setNotifications((previous) => previous.map((item) => ({ ...item, unread: false })));
     showSuccessMessage();
   };
 

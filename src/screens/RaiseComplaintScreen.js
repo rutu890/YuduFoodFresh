@@ -9,8 +9,8 @@ export default function RaiseComplaintScreen({ navigation }) {
     const { orders = [], addRequest } = useShop();
     const order =
         orders.find((item) =>
-            ['On Delivery', 'Preparing', 'Confirmed'].includes(item.status)
-        ) ||
+['On Delivery', 'Preparing', 'Confirmed', 'Out for Delivery'].includes(item.status)
+            ) ||
         orders[0] ||
         {
             id: 'YD-89241',

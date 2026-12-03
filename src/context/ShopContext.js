@@ -47,7 +47,10 @@ export function ShopProvider({ children }) {
   // YUDU GOLD MEMBERSHIP
   const [isGoldMember, setIsGoldMember] = useState(false);
 
-  const activateGoldMembership = () => {
+  const [goldPlan, setGoldPlan] = useState(null);
+
+  const activateGoldMembership = (plan = "annual") => {
+    setGoldPlan(plan);
     setIsGoldMember(true);
   };
 
@@ -182,6 +185,7 @@ export function ShopProvider({ children }) {
       profile,
       notificationPrefs,
       isGoldMember,
+      goldPlan,
       requests,
 
       addToCart,
@@ -203,6 +207,7 @@ export function ShopProvider({ children }) {
       profile,
       notificationPrefs,
       isGoldMember,
+      goldPlan,
       requests,
     ]
   );

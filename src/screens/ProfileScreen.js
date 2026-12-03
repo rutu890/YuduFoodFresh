@@ -260,7 +260,7 @@ export default function ProfileScreen({ navigation }) {
             </TouchableOpacity>
           </View>
 
-          {isGoldMember ? (
+          {/* {isGoldMember ? (
             <View style={styles.memberBar}>
               <Ionicons name="ribbon-outline" size={14} color={colors.mango} />
               <Text style={styles.memberHighlight}>YUDU GOLD MEMBER</Text>
@@ -279,7 +279,26 @@ export default function ProfileScreen({ navigation }) {
               </Text>
               <Ionicons name="chevron-forward" size={16} color={colors.white} />
             </TouchableOpacity>
+          )} */}
+
+          {isGoldMember ? (
+            <View style={styles.goldMemberBadge}>
+              <Ionicons name="star" size={14} color="#8A5A00" />
+              <Text style={styles.goldMemberText}>YUDU GOLD MEMBER</Text>
+            </View>
+          ) : (
+            <TouchableOpacity
+              style={styles.upgradeGoldButton}
+              onPress={() => navigation.navigate('YuduMembership')}
+            >
+              <Ionicons name="star-outline" size={16} color="#8A5A00" />
+              <Text style={styles.upgradeGoldText}>
+                Upgrade to YUDU GOLD MEMBERSHIP
+              </Text>
+              <Ionicons name="chevron-forward" size={16} color="#8A5A00" />
+            </TouchableOpacity>
           )}
+
 
           <View style={styles.statsRow}>
             <View style={styles.statBox}>
@@ -363,6 +382,24 @@ export default function ProfileScreen({ navigation }) {
             </View>
           ))}
         </View>
+
+        {/* <TouchableOpacity
+          style={styles.menuItem}
+          onPress={() => navigation.navigate('TrackRequests')}
+        >
+          <Ionicons name="receipt-outline" size={20} color={colors.ink} />
+          <Text style={styles.menuText}>Track Request</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.menuItem}
+          onPress={() => navigation.navigate('RaiseComplaint')}
+        >
+          <Ionicons name="alert-circle-outline" size={20} color={colors.ink} />
+          <Text style={styles.menuText}>Raise a Complaint</Text>
+          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+        </TouchableOpacity> */}
 
         {/* Log Out */}
         <TouchableOpacity
@@ -778,5 +815,39 @@ const styles = StyleSheet.create({
     color: colors.watermelon,
     fontWeight: "800",
     fontSize: 14,
+  },
+  goldMemberBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: '#FFE7A3',
+  },
+
+  goldMemberText: {
+    color: '#8A5A00',
+    fontWeight: '900',
+    fontSize: 11,
+  },
+
+  upgradeGoldButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 13,
+    borderRadius: 12,
+    backgroundColor: '#FFF0D2',
+    borderWidth: 1,
+    borderColor: '#E8C36A',
+  },
+
+  upgradeGoldText: {
+    flex: 1,
+    color: '#8A5A00',
+    fontSize: 11,
+    fontWeight: '900',
   },
 });

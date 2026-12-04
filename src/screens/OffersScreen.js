@@ -11,7 +11,9 @@ import {
   useWindowDimensions,
   Animated,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Pressable } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Clipboard from 'expo-clipboard';
 
@@ -814,7 +816,7 @@ export default function OffersScreen({ navigation }) {
       >
         {/* FEATURED GRAPHIC BANNER */}
 
-        <TouchableOpacity
+        {/* <TouchableOpacity
           activeOpacity={0.95}
           onPress={() =>
             setBannerIndex((previous) => (previous + 1) % banners.length)
@@ -877,7 +879,44 @@ export default function OffersScreen({ navigation }) {
               ]}
             />
           ))}
-        </View>
+        </View> */}
+
+        <Pressable
+          activeOpacity={0.85}
+          onPress={() => navigation.navigate('ReferAndEarn')}
+          style={styles.referBanner}
+        >
+          <View style={styles.referContent}>
+            <Text style={styles.referEyebrow}>YUDU REWARDS</Text>
+
+            <Text style={styles.referTitle}>
+              Refer friends.{"\n"}Earn ₹150 each.
+            </Text>
+
+            <Text style={styles.referSubtitle}>
+              Invite friends and earn rewards on successful referrals.
+            </Text>
+
+            <View style={styles.referButton}>
+              <Text style={styles.referButtonText}>Invite Friends</Text>
+              <Ionicons
+                name="arrow-forward"
+                size={15}
+                color={colors.orangeDeep}
+              />
+            </View>
+          </View>
+
+          <View style={styles.referVisual}>
+            <View style={styles.referIconCircle}>
+              <Ionicons
+                name="gift-outline"
+                size={46}
+                color={colors.white}
+              />
+            </View>
+          </View>
+        </Pressable>
 
         {/* FOOD DEALS */}
 
@@ -1876,5 +1915,70 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '900',
     color: colors.ink,
+  },
+  referBanner: {
+    backgroundColor: colors.orange,
+    borderRadius: 22,
+    padding: 20,
+    minHeight: 185,
+    flexDirection: 'row',
+    alignItems: 'center',
+    overflow: 'hidden',
+    marginHorizontal: 5,
+    marginBottom: 20,
+  },
+  referContent: {
+    flex: 1.15,
+  },
+  referEyebrow: {
+    color: colors.vanilla,
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 1.5,
+    marginBottom: 8,
+  },
+  referTitle: {
+    color: colors.white,
+    fontSize: 23,
+    fontWeight: '900',
+    lineHeight: 28,
+  },
+  referSubtitle: {
+    color: colors.white,
+    fontSize: 11,
+    lineHeight: 16,
+    marginTop: 7,
+    maxWidth: 210,
+  },
+  referButton: {
+    backgroundColor: colors.white,
+    borderRadius: 25,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 15,
+  },
+  referButtonText: {
+    color: colors.orangeDeep,
+    fontSize: 11,
+    fontWeight: '900',
+  },
+  referVisual: {
+    flex: 0.85,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  referIconCircle: {
+    width: 112,
+    height: 112,
+    borderRadius: 56,
+    backgroundColor: 'rgba(255,255,255,0.13)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.25)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

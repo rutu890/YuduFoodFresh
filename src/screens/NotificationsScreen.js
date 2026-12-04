@@ -15,6 +15,7 @@ import { useShop } from '../context/ShopContext';
 import { colors } from '../constants/colors';
 import BottomTabBar from '../components/BottomTabBar';
 import NotificationCard from '../components/notifications/NotificationCard';
+import { openNotification } from '../utils/notificationNavigation';
 
 import { notificationCategories } from '../data/notificationsData';
 // const [notifications, setNotifications] = useState([]);
@@ -23,7 +24,7 @@ export default function NotificationsScreen({ navigation }) {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const {
     notifications,
-    setNotifications,
+    setNotifications, cart
   } = useShop();
   // const [notifications, setNotifications] = useState(initialNotifications);
   const [showSuccess, setShowSuccess] = useState(false);
@@ -136,11 +137,10 @@ export default function NotificationsScreen({ navigation }) {
   const handleNotificationPress = (notification) => {
     setNotifications((previous) =>
       previous.map((item) =>
-        item.id === notification.id
-          ? { ...item, unread: false }
-          : item
+        item.id === notification.id ? { ...item, unread: false } : item
       )
     );
+    openNotification(navigation, notification, { cartCount: cart.length });
   };
 
 

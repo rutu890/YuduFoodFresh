@@ -966,6 +966,8 @@ export default function HomeScreen({ navigation, route }) {
             )}
           />
 
+        
+
           {/* TOP OFFERS */}
           <SectionHeading
             title="Top Offers"
@@ -1032,6 +1034,36 @@ export default function HomeScreen({ navigation, route }) {
             />
           )}
 
+            {/* Schedule Order */}
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => navigation.navigate('ScheduleYourOrder')}
+            style={styles.scheduleCard}
+          >
+            <View style={styles.scheduleIconWrap}>
+              <Ionicons
+                name="calendar-outline"
+                size={25}
+                color={colors.orange}
+              />
+            </View>
+
+            <View style={styles.scheduleContent}>
+              <Text style={styles.scheduleTitle}>You can also plan for later...</Text>
+              <Text style={styles.scheduleSubtitle}>
+                Schedule your meal • Choose date & time
+              </Text>
+            </View>
+
+            <View style={styles.scheduleArrow}>
+              <Ionicons
+                name="arrow-forward"
+                size={19}
+                color={colors.white}
+              />
+            </View>
+          </TouchableOpacity>
+
           {/* BEST SELLERS */}
           <SectionHeading
             title="Best Sellers"
@@ -1061,43 +1093,92 @@ export default function HomeScreen({ navigation, route }) {
             ))}
           </View>
 
-          {/* TRENDING */}
-          <SectionHeading
-            title="Trending now"
-            onSeeAll={openRestaurants}
-          />
-
-          <FlatList
-            horizontal
-            data={trending}
-            keyExtractor={(item) => item.id}
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.trendingList}
-            renderItem={({ item }) => (
-              <TouchableOpacity
-                style={styles.trendingCard}
-                activeOpacity={0.8}
-                onPress={() =>
-                  navigation.navigate('Restaurants', {
-                    search: item.name,
-                  })
-                }
-              >
-                <Image
-                  source={{ uri: item.image }}
-                  style={styles.trendingImage}
-                />
-
-                <View style={styles.trendingInfo}>
-                  <Text style={styles.trendingName}>{item.name}</Text>
-                  <Text style={styles.trendingRestaurant}>
-                    {item.restaurant}
-                  </Text>
-                  <Text style={styles.trendingPrice}>{item.price}</Text>
-                </View>
+          {/* TRENDING — compact banner heading + vertically stacked entries */}
+          <Reanimated.View entering={FadeInDown.springify()} style={styles.trendingSection}>
+            <LinearGradient
+              colors={['#FFF1E7', '#F3E8FF']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.trendingBanner}
+            >
+              <View style={styles.trendingBannerIcon}>
+                <Ionicons name="trending-up" size={18} color="#6B35C8" />
+              </View>
+              <View style={styles.trendingBannerCopy}>
+                <Text style={styles.trendingBannerTitle}>Trending now</Text>
+                <Text style={styles.trendingBannerSubtitle}>Popular cravings around you</Text>
+              </View>
+              <TouchableOpacity onPress={openRestaurants} activeOpacity={0.75} style={styles.trendingSeeAll}>
+                <Text style={styles.seeAll}>See all</Text>
+                <Ionicons name="chevron-forward" size={14} color="#008C89" />
               </TouchableOpacity>
-            )}
-          />
+              <Reanimated.View
+                pointerEvents="none"
+                style={styles.trendingDecor}
+              >
+                <Ionicons name="sparkles" size={13} color="#A77AE7" />
+              </Reanimated.View>
+            </LinearGradient>
+
+            <View style={styles.trendingVerticalList}>
+              {trending.map((item, index) => (
+                <Reanimated.View key={item.id} entering={FadeInDown.delay(index * 90).springify()}>
+                  <TouchableOpacity
+                    style={styles.trendingCard}
+                    activeOpacity={0.82}
+                    onPress={() => navigation.navigate('Restaurants', { search: item.name })}
+                  >
+                    <Image source={{ uri: item.image }} style={styles.trendingImage} />
+                    <View style={styles.trendingInfo}>
+                      <Text style={styles.trendingName}>{item.name}</Text>
+                      <Text style={styles.trendingRestaurant}>{item.restaurant}</Text>
+                      <Text style={styles.trendingPrice}>{item.price}</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={17} color="#A59AB8" />
+                  </TouchableOpacity>
+                </Reanimated.View>
+              ))}
+            </View>
+          </Reanimated.View>
+
+          {/* MEMBERSHIP PROMO */}
+          <Reanimated.View entering={FadeInDown.delay(150).springify()}>
+            <TouchableOpacity
+              activeOpacity={0.88}
+              onPress={() => navigation.navigate('YuduMembership')}
+              style={styles.membershipCard}
+            >
+              <LinearGradient colors={['#086866', '#008C89', '#31dedb']} style={styles.membershipGradient}>
+                <View style={styles.membershipCopy}>
+                  <Text style={styles.membershipEyebrow}>YUDU CLUB</Text>
+                  <Text style={styles.membershipTitle}>A little more joy{'\n'}in every order</Text>
+                  <Text style={styles.membershipSubtitle}>Unlock member-only perks</Text>
+                  <View style={styles.membershipCta}><Text style={styles.membershipCtaText}>Explore membership</Text><Ionicons name="arrow-forward" size={14} color="#5423A8" /></View>
+                </View>
+                <View style={styles.membershipArt}><Ionicons name="ribbon" size={38} color="#FFE7A8" /><Ionicons name="sparkles" size={17} color="#FFF3CE" /></View>
+              </LinearGradient>
+            </TouchableOpacity>
+          </Reanimated.View>
+
+          {/* PERSONALIZED FOOD SAFETY & TASTE SHORTCUTS */}
+          <View style={styles.personalizeHeader}>
+            <View><Text style={styles.personalizeTitle}>Make it personal</Text><Text style={styles.personalizeSubtitle}>Your taste and safety, your way</Text></View>
+            <Ionicons name="options" size={19} color="#6B35C8" />
+          </View>
+          <View style={styles.personalizeCards}>
+            <TouchableOpacity activeOpacity={0.82} style={styles.personalizeCard} onPress={() => navigation.navigate('DietaryPreferences')}>
+              <View style={[styles.personalizeIcon, { backgroundColor: '#F0E7FF' }]}><Ionicons name="leaf" size={21} color="#17a34d" /></View>
+              <Text style={styles.personalizeCardTitle}>Dietary preferences</Text>
+              <Text style={styles.personalizeCardText}>Choose your food style</Text>
+              <Ionicons name="arrow-forward-circle" size={20} color="#17a34d" style={styles.personalizeArrow} />
+            </TouchableOpacity>
+            <TouchableOpacity activeOpacity={0.82} style={styles.personalizeCard} onPress={() => navigation.navigate('AllergenInformation')}>
+              <View style={[styles.personalizeIcon, { backgroundColor: '#FFF0E8' }]}><Ionicons name="shield-checkmark" size={21} color="#D85D35" /></View>
+              <Text style={styles.personalizeCardTitle}>Allergen information</Text>
+              <Text style={styles.personalizeCardText}>Manage avoid-list alerts</Text>
+              <Ionicons name="arrow-forward-circle" size={20} color="#D85D35" style={styles.personalizeArrow} />
+            </TouchableOpacity>
+          </View>
         </Animated.View>
       </ScrollView>
 
@@ -1134,7 +1215,7 @@ export default function HomeScreen({ navigation, route }) {
 
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.white },
+  container: { flex: 1, backgroundColor: '#eefdfd' },
   scrollContent: { paddingHorizontal: 18, paddingTop: 48, paddingBottom: 22 },
 
   topHeader: {
@@ -1315,17 +1396,39 @@ const styles = StyleSheet.create({
   rating: { color: '#F29B22', fontSize: 11, fontWeight: '800' },
   metaText: { color: '#77718A', fontSize: 10 },
 
-  trendingList: { gap: 10, paddingBottom: 10 },
-  trendingCard: {
-    width: 190, height: 70, borderRadius: 15, borderWidth: 1,
-    borderColor: '#EAE4F3', padding: 7, flexDirection: 'row',
-    alignItems: 'center', gap: 8, backgroundColor: colors.white,
-  },
-  trendingImage: { width: 54, height: 54, borderRadius: 11 },
+  trendingSection: { marginTop: 3, marginBottom: 18 },
+  trendingBanner: { minHeight: 62, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', overflow: 'hidden', marginBottom: 11, borderWidth: 1, borderColor: '#EDE2FB' },
+  trendingBannerIcon: { width: 35, height: 35, borderRadius: 12, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginRight: 10 },
+  trendingBannerCopy: { flex: 1 },
+  trendingBannerTitle: { color: '#241B3D', fontSize: 15, fontWeight: '900' },
+  trendingBannerSubtitle: { color: '#827493', fontSize: 10, marginTop: 2 },
+  trendingSeeAll: { flexDirection: 'row', alignItems: 'center', gap: 1, paddingLeft: 5 },
+  trendingDecor: { position: 'absolute', right: 68, top: 7, opacity: 0.7 },
+  trendingVerticalList: { gap: 9 },
+  trendingCard: { minHeight: 78, borderRadius: 15, borderWidth: 1, borderColor: '#EAE4F3', padding: 9, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.white, elevation: 1 },
+  trendingImage: { width: 60, height: 60, borderRadius: 12 },
   trendingInfo: { flex: 1 },
-  trendingName: { color: '#241B3D', fontSize: 11, fontWeight: '800' },
-  trendingRestaurant: { color: '#918AA5', fontSize: 9, marginTop: 2 },
-  trendingPrice: { color: '#008C89', fontSize: 10, fontWeight: '900', marginTop: 3 },
+  trendingName: { color: '#241B3D', fontSize: 12, fontWeight: '800' },
+  trendingRestaurant: { color: '#918AA5', fontSize: 10, marginTop: 3 },
+  trendingPrice: { color: '#008C89', fontSize: 11, fontWeight: '900', marginTop: 4 },
+  membershipCard: { borderRadius: 19, overflow: 'hidden', marginBottom: 20, elevation: 4, shadowColor: '#5423A8', shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
+  membershipGradient: { minHeight: 142, flexDirection: 'row', padding: 17, alignItems: 'center' },
+  membershipCopy: { flex: 1 },
+  membershipEyebrow: { color: '#FFE7A8', fontSize: 9, fontWeight: '900', letterSpacing: 2 },
+  membershipTitle: { color: '#FFFFFF', fontSize: 19, fontWeight: '900', marginTop: 5, lineHeight: 23 },
+  membershipSubtitle: { color: '#FFFFFF', fontSize: 10, marginTop: 5 },
+  membershipCta: { backgroundColor: '#FFF4D9', borderRadius: 18, paddingHorizontal: 11, paddingVertical: 7, alignSelf: 'flex-start', marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  membershipCtaText: { color: '#008C89', fontSize: 10, fontWeight: '900' },
+  membershipArt: { width: 72, height: 72, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.13)', alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
+  personalizeHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  personalizeTitle: { color: '#241B3D', fontSize: 16, fontWeight: '900' },
+  personalizeSubtitle: { color: '#918AA5', fontSize: 10, marginTop: 2 },
+  personalizeCards: { flexDirection: 'row', gap: 10, marginBottom: 18 },
+  personalizeCard: { flex: 1, minHeight: 138, borderWidth: 1, borderColor: '#EAE4F3', borderRadius: 16, padding: 12, backgroundColor: '#FFFFFF', position: 'relative' },
+  personalizeIcon: { width: 38, height: 38, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginBottom: 9 },
+  personalizeCardTitle: { color: '#241B3D', fontSize: 11, fontWeight: '900' },
+  personalizeCardText: { color: '#918AA5', fontSize: 9, marginTop: 4, paddingRight: 2 },
+  personalizeArrow: { position: 'absolute', right: 10, bottom: 10 },
 
   skeletonCard: { width: 225, marginRight: 12, paddingBottom: 15 },
   skeletonImage: { height: 130, borderRadius: 16, backgroundColor: '#EAE6EF' },
@@ -1621,6 +1724,57 @@ const styles = StyleSheet.create({
     top: 5,
     right: 0,
     padding: 3,
+  },
+
+  scheduleCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.cream,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 18,
+    padding: 15,
+    marginBottom: 20,
+    shadowColor: colors.orange,
+    shadowOpacity: 0.07,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
+  },
+
+  scheduleIconWrap: {
+    width: 48,
+    height: 48,
+    borderRadius: 15,
+    backgroundColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+
+  scheduleContent: {
+    flex: 1,
+  },
+
+  scheduleTitle: {
+    fontSize: 14,
+    fontWeight: '900',
+    color: colors.ink,
+  },
+
+  scheduleSubtitle: {
+    fontSize: 10,
+    color: colors.muted,
+    marginTop: 5,
+  },
+
+  scheduleArrow: {
+    width: 34,
+    height: 34,
+    borderRadius: 12,
+    backgroundColor: colors.orange,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 
 
